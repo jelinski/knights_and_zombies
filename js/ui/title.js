@@ -10,8 +10,8 @@ import { soundButton } from './sound-button.js';
 
 /**
  * The first screen.
- * @param message  what is going on, e.g. waiting for the other player
- * @param actions  extra elements, usually the buttons to connect
+ * @param message  something the player should know, e.g. that the friend has left
+ * @param actions  the buttons that start a game
  * @param onLanguage  if given, the player can change settings. A new language calls this.
  */
 export function showTitle(root, {

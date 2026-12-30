@@ -1,6 +1,5 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BroadcastTransport } from '../js/net/broadcast-transport.js';
 import { linkTransports } from '../js/net/linked-transport.js';
 import { PROTOCOL_VERSION, Session } from '../js/net/session.js';
 
@@ -66,48 +65,15 @@ describe('session', () => {
     one.receive({ version: 999, type: 'commit', key: 'pick', hash: '' });
     await assert.rejects(result, { message: 'version' });
   });
-});
 
-describe('broadcast transport', () => {
-  function open(room, seat) {
-    const transport = new BroadcastTransport(room, seat);
-    transport.log = [];
-    transport.onOpen = () => transport.log.push('open');
-    transport.onMessage = (message) => transport.log.push(message);
-    transport.onClose = (reason) => transport.log.push(reason);
-    transport.start();
-    return transport;
-  }
-
-  test('connects two seats, delivers in order and survives a reload', async () => {
-    const one = open('a', 0);
-    await tick();
-    let two = open('a', 1);
-    await tick();
-    one.send('x');
-    one.send('y');
-    await tick();
-    assert.deepEqual(one.log, ['open']);
-    assert.deepEqual(two.log, ['open', 'x', 'y']);
-    two.close();
-    await tick();
-    two = open('a', 1);
-    await tick();
-    assert.deepEqual(one.log, ['open', 'left', 'open']);
-    one.close();
-    two.close();
-  });
-
-  test('rooms are separate and a seat can be used only once', async () => {
-    const one = open('b', 0);
-    const two = open('b', 1);
-    const stranger = open('c', 1);
-    await tick();
-    const copy = open('b', 1);
-    await tick();
-    assert.deepEqual(stranger.log, []);
-    assert.deepEqual(copy.log, ['taken']);
-    assert.deepEqual([one.log, two.log], [['open'], ['open']]);
-    [one, two, stranger, copy].forEach((transport) => transport.close());
+  test('messages that make no sense do not break anything', async () => {
+    for (const message of [null, 7, 'hello', [], {}]) {
+      const { sessions: [one] } = pair();
+      one.receive(message);
+      await assert.rejects(one.ended, { message: 'version' });
+    }
+    const { sessions: [one, two] } = pair();
+    one.receive({ version: PROTOCOL_VERSION, type: 'something new', key: 'pick' });
+    assert.equal((await Promise.all([one.exchange('pick', 1), two.exchange('pick', 2)]))[0].values[1], 2);
   });
 });

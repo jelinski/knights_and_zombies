@@ -41,6 +41,7 @@ function sentences(texts) {
   [true, false].forEach((computer) => add('plan.fill', texts.plan.fill(RULES.slots, computer)));
   add('plan.suddenDeath', texts.plan.suddenDeath(1));
   add('plan.slot', texts.plan.slot(1, texts.commands.back));
+  [1, 2].forEach((n) => add('friend.step', texts.friend.step(n)));
   add('help.steps', texts.help.steps(RULES));
   add('help.tips', texts.help.tips(RULES));
   add('story.round', texts.story.round(1));

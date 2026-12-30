@@ -11,21 +11,34 @@ A turn-based pixel art duel, played in the browser against a friend or against t
   <img src="docs/screenshot-cemetery.png" width="49%" alt="The Mage, glowing yellow with the aura of vigor, throws a fireball at the Zombie, glowing blue with the aura of stone">
 </p>
 
-> **Status:** you can play against the computer, or against a friend in two windows of the same browser. Pairing two phones with QR codes over WebRTC is the next step, see [Roadmap](#roadmap).
-
 ## How to play
 
-1. Open the game and press **Play against the computer**. To play with a friend, press **Open the player 2 window** instead.
-2. Each player can enter a name, and chooses a fighter. Without a name, the game shows the fighter instead. The choice stays hidden until both have made one. In the two-window mode, player 2 is always called *other_player*. Against the computer, also choose **Easy** or **Normal**.
+1. Open the game and press **Play against the computer** or **Play with a friend**.
+2. Each player can enter a name, and chooses a fighter. Without a name, the game shows the fighter instead. The choice stays hidden until both have made one. Against the computer, also choose **Easy** or **Normal**.
 3. Plan five slots and press **Ready**. Click a slot to take a command out again. On a keyboard, use the number keys, Backspace and Enter.
 4. When both are ready, the round plays out. Repeat until somebody drops to 0 HP.
+
+### Playing with a friend
+
+You need two phones, or other devices with a camera. Two QR codes connect them:
+
+1. One of you presses **Play with a friend** and allows the camera. The game shows a code.
+2. The other one scans it with the normal camera app of their phone. It is a link that opens the game, which then shows a second code.
+3. The first player points their phone at the second code, and both can choose their fighters.
+
+After that you can play as many matches as you like. Closing or reloading the page ends the connection, and then you need new codes.
+
+If it does not work:
+
+- **The phones cannot find each other.** Connect both to the same Wi-Fi, or one to the hotspot of the other. Different networks often work too, but some mobile networks and guest Wi-Fis do not allow direct connections. If a phone asks whether the browser may look for devices in your network, allow it.
+- **The camera app cannot read QR codes.** Press **Play with a friend** on that phone too, then **Scan their code**. The game can read the first code as well.
 
 ### Rules
 
 - **Slots.** In each slot potions are drunk first, then both fighters move, then poison hurts, then both strike. Moves and strikes are simultaneous, so stepping back in time makes a sword miss, and both fighters can hit each other.
 - **Arena.** Six tiles. Fighters cannot pass each other, and if both step on the same tile they bounce off.
 - **Energy.** Attacks and blocks cost energy (mana for the Mage). *Forward* gives 1 back and every new round gives 2. There are no cooldowns.
-- **The draw.** Before every round, each player draws on their own: a potion, an aura or nothing, each a third of the time. Everything is possible in every round. A button on the main menu switches potions and auras off. In a match with a friend, the setting of player 1 counts.
+- **The draw.** Before every round, each player draws on their own: a potion, an aura or nothing, each a third of the time. Everything is possible in every round. A button on the main menu switches potions and auras off. In a match with a friend, the setting of the player who invites counts.
 - **Potions.** Drinking one takes a slot. You keep a potion until you drink it or draw another one.
   - Healing: restores 3 HP.
   - Rage: your hits deal +2 damage until the end of the round.
@@ -96,7 +109,9 @@ npm run build      # static files in dist/
 
 Every push to `main` publishes the game on GitHub Pages. The workflow in [`.github/workflows/static.yml`](.github/workflows/static.yml) builds it and uploads the `dist/` folder.
 
-The content of `dist/` also works on any other web host, in a subfolder too. The game needs `https://` or `localhost`.
+The content of `dist/` also works on any other web host, in a subfolder too. The game needs `https://` or `localhost`, because browsers do not allow the camera anywhere else.
+
+To try changes on real phones before publishing them, run `npm start -- --server-type https --host 0.0.0.0` and open `https://<address of your computer>:8080` on the phones. They warn about the certificate, because the development server makes its own.
 
 ### Project structure
 
@@ -104,14 +119,24 @@ The content of `dist/` also works on any other web host, in a subfolder too. The
 |---|---|
 | `js/engine/` | The rules as a pure state machine. `characters.js` holds every number, `strategy.js` finds good plans. |
 | `js/computer.js` | The computer opponent |
-| `js/net/` | How the players talk to each other |
 | `js/game.js` | The flow of a match |
+| `js/friend.js` | A game with a friend, from the QR codes to the last match |
+| `js/net/` | How the players talk to each other. `pairing-code.js` is what the QR codes contain, `webrtc-transport.js` the connection. |
 | `js/scene/` | The animated arena, made with [Phaser](https://phaser.io) |
 | `js/ui/` | Menus, planner and status bars |
 | `js/art/` | All graphics, painted by code |
 | `js/language/` | All texts, in English and Polish |
 | `js/sound/` | All sound effects and music, computed by code. `music.js` holds the notes. |
 | `test/` | Unit tests |
+
+### How two phones find each other
+
+The two browsers are connected directly, with [WebRTC](https://webrtc.org). Usually a server introduces them to each other. Here, the two QR codes do that. Each one contains what the other browser has to know: the fingerprint of an encryption key, a password for this one connection, and the addresses of the device.
+
+- **The camera comes first**, because browsers hide the address of a device until it may use the camera. That is why the game asks for it before it shows the first code.
+- **No server sees your moves.** The only outside help is a public STUN server of Google. It tells each browser its own address on the internet, which makes connections between different networks possible.
+- **The codes contain your addresses**, so only show them to people you want to play with.
+- **Short interruptions are fine.** When the connection breaks, for example because somebody looks at another app, both games try to get it back.
 
 ### How two browsers stay in sync
 
@@ -164,12 +189,10 @@ This project was vibe coded with [Claude Code](https://claude.com/claude-code), 
 
 The project was started from the [HTML5 Boilerplate](https://html5boilerplate.com/) template, and a few of its files are still in use.
 
-## Roadmap
-
-- Replace the player 2 window with a WebRTC connection between two devices, paired by scanning QR codes. This only needs a new transport next to `js/net/broadcast-transport.js`.
-
 ## License
 
 [MIT](LICENSE). This covers the code, all graphics, and all music and sounds.
 
 The font [Jersey 20](https://github.com/scfried/soft-type-jersey) is licensed under the [SIL Open Font License](fonts/OFL.txt).
+
+The built game also contains [Phaser](https://github.com/phaserjs/phaser) (MIT), which animates the arena, and [qr](https://github.com/paulmillr/qr) (MIT or Apache 2.0), which draws and reads the QR codes.

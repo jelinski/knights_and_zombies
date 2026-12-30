@@ -4,8 +4,9 @@ import {
   DRAW, beforeDraw, checksum, createMatch, isCompletePlan, resolveRound,
 } from './engine/engine.js';
 import { extrasEnabled } from './extras.js';
+import { GameError } from './game-error.js';
 import { t } from './language/index.js';
-import { SessionError, decisionKey } from './net/session.js';
+import { decisionKey } from './net/session.js';
 import { cleanName } from './player-name.js';
 import {
   playMusic, playSound, setIntensity, stopMusic,
@@ -37,13 +38,13 @@ function resultText(state, seat, people) {
   return [result.lose, result.loseText(mine, theirs, state.round)];
 }
 
-async function playMatch(root, session, seat, number, { computer, onLeave, fixedName }) {
+async function playMatch(root, session, seat, number, { computer, onLeave }) {
   /** Waits for the player, but gives up when the connection is gone. */
   const orLeave = (promise) => Promise.race([promise, session.ended]);
 
   playMusic('menu');
   const pickKey = decisionKey.fighter(number);
-  const select = chooseFighter(root, { computer, onLeave, fixedName });
+  const select = chooseFighter(root, { computer, onLeave });
   /** The computer is always ready first, which is not worth mentioning. */
   const watchPeer = (key, screen) => {
     if (computer) return;
@@ -54,7 +55,7 @@ async function playMatch(root, session, seat, number, { computer, onLeave, fixed
   const choice = await orLeave(select.choice);
   const { values: choices, seed } = await session.exchange(pickKey, { ...choice, extras: extrasEnabled() });
   const characters = choices.map((value) => value?.fighter);
-  if (!characters.every((id) => CHARACTER_IDS.includes(id))) throw new SessionError('fighter');
+  if (!characters.every((id) => CHARACTER_IDS.includes(id))) throw new GameError('fighter');
   /** Both players, the way the texts need them. */
   const people = choices.map(({ fighter, name }, who) => ({ you: who === seat, character: fighter, name: cleanName(name) }));
 
@@ -98,11 +99,11 @@ async function playMatch(root, session, seat, number, { computer, onLeave, fixed
 
     const { values } = await session.exchange(key, { plan, check: checksum(state) });
     if (values.some((value) => value?.check !== checksum(state))) {
-      throw new SessionError('disagree');
+      throw new GameError('disagree');
     }
     const plans = values.map((value) => value.plan);
     if (!plans.every((list, who) => isCompletePlan(state.fighters[who], list))) {
-      throw new SessionError('plan');
+      throw new GameError('plan');
     }
 
     const before = state;
@@ -126,15 +127,14 @@ async function playMatch(root, session, seat, number, { computer, onLeave, fixed
   arena.celebrate(state.winner);
   stopMusic();
   playSound(state.winner === DRAW ? 'draw' : state.winner === seat ? 'win' : 'lose');
-  await orLeave(planner.result(...resultText(state, seat, people), onLeave));
+  await planner.result(...resultText(state, seat, people), { onLeave, ended: session.ended });
 }
 
 /**
- * Plays match after match. Only ends by throwing when the session does.
+ * Plays match after match. Only ends by throwing when the session ends in the middle of one.
  * @param options.computer  if given, the opponent is the computer with these settings
- * @param options.onLeave   if given, there are buttons that call it to go back to the menu
- * @param options.fixedName if given, the player has this name and cannot change it
+ * @param options.onLeave   called when the player wants to go back to the menu
  */
-export async function playMatches(root, session, seat, options = {}) {
+export async function playMatches(root, session, seat, options) {
   for (let number = 1; ; number += 1) await playMatch(root, session, seat, number, options);
 }

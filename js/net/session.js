@@ -1,3 +1,5 @@
+import { GameError } from '../game-error.js';
+
 /**
  * Lets both players reveal a choice at the same time, over any transport.
  *
@@ -6,11 +8,9 @@
  * opponent's plan, not even with a modified client. The random numbers used to
  * hide the choices are combined into a seed neither player controls.
  */
-/** Goes up whenever the messages or the rules change, because old and new games cannot play together. */
-export const PROTOCOL_VERSION = 4;
 
-/** The message is the name of a text in `errors`, see js/language/. */
-export class SessionError extends Error {}
+/** Goes up whenever the messages, the rules or the pairing codes change, because old and new games cannot play together. */
+export const PROTOCOL_VERSION = 4;
 
 /** Names of the decisions in a match. Both players have to use the same ones. */
 export const decisionKey = {
@@ -27,7 +27,7 @@ async function sha256(value) {
 
 export class Session {
   /**
-   * @param transport  an open transport
+   * @param transport  an open transport, see linked-transport.js
    * @param seat       0 for player 1, 1 for player 2
    */
   constructor(transport, seat) {
@@ -53,8 +53,8 @@ export class Session {
   }
 
   receive(message) {
-    if (message.version !== PROTOCOL_VERSION) {
-      this.end(new SessionError('version'));
+    if (message?.version !== PROTOCOL_VERSION) {
+      this.end(new GameError('version'));
       return;
     }
     if (message.type !== 'commit' && message.type !== 'reveal') return;
@@ -93,7 +93,7 @@ export class Session {
     this.inbox.delete(`reveal/${key}`);
 
     if (commit.hash !== await sha256([key, peerSeat, reveal.value, reveal.nonce])) {
-      throw new SessionError('changed');
+      throw new GameError('changed');
     }
     const values = this.seat === 0 ? [value, reveal.value] : [reveal.value, value];
     const nonces = this.seat === 0 ? [nonce, reveal.nonce] : [reveal.nonce, nonce];

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { MAX_NAME_LENGTH, cleanName } from '../js/player-name.js';
 
 test('normal names stay as they are', () => {
-  ['Anna', 'Żółć', 'other_player', 'Jan 2', '<b>Bob</b>', '🐸'].forEach((name) => assert.equal(cleanName(name), name));
+  ['Anna', 'Żółć', 'player_2', 'Jan 2', '<b>Bob</b>', '🐸'].forEach((name) => assert.equal(cleanName(name), name));
 });
 
 test('spaces around and inside a name are tidied up', () => {

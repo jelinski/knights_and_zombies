@@ -144,10 +144,9 @@ export function setIntensity(value) {
 
 export const soundMode = () => mode;
 
-/** @param keep  false if the choice is only for this window */
-export function setSoundMode(value, { keep = true } = {}) {
+export function setSoundMode(value) {
   mode = value;
-  if (keep) remember('sound', value);
+  remember('sound', value);
   if (context || value !== 'off') wake();
   updateMusic();
 }

@@ -210,11 +210,15 @@ export function createPlanner({ people, computer = false }) {
       };
     },
 
-    /** Shows the result. Resolves when the player wants another match. */
-    result(title, text, onLeave) {
+    /**
+     * Shows the result. Resolves when the player wants another match.
+     * @param ended  fails when the other player leaves. Then the result stays, but there is no other match.
+     */
+    result(title, text, { onLeave, ended }) {
       const again = h('button', { type: 'button', class: 'primary' }, t().result.again);
+      ended.catch(() => again.replaceWith(h('p', { class: 'notice', role: 'status' }, t().menu.friendLeft)));
       element.className = 'planner result';
-      element.replaceChildren(h('h2', { role: 'status' }, title), h('p', {}, text), h('div', { class: 'actions' }, again, onLeave ? h('button', { type: 'button', onclick: onLeave }, t().menu.back) : null));
+      element.replaceChildren(h('h2', { role: 'status' }, title), h('p', {}, text), h('div', { class: 'actions' }, again, h('button', { type: 'button', onclick: onLeave }, t().menu.back)));
       return new Promise((resolve) => { again.addEventListener('click', resolve, { once: true }); });
     },
 

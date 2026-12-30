@@ -32,11 +32,10 @@ function levelPicker(computer) {
   )));
 }
 
-function nameInput(fixedName) {
+function nameInput() {
   return h('input', {
     type: 'text',
-    value: fixedName ?? cleanName(recall('name')),
-    disabled: fixedName !== undefined,
+    value: cleanName(recall('name')),
     placeholder: t().select.optional,
     maxlength: MAX_NAME_LENGTH,
     autocomplete: 'off',
@@ -51,18 +50,17 @@ function nameInput(fixedName) {
 /**
  * Lets the player choose a name, a fighter, and how good the computer is.
  * @param computer  if given, the opponent is the computer with these settings
- * @param onLeave   if given, there is a button that calls it to go back to the menu
- * @param fixedName if given, the player has this name and cannot change it
+ * @param onLeave   called when the player wants to go back to the menu
  * @returns {{choice, peerIsReady}} choice resolves with { fighter, name }
  */
-export function chooseFighter(root, { computer, onLeave, fixedName }) {
+export function chooseFighter(root, { computer, onLeave }) {
   const texts = t().select;
   let chosen = CHARACTER_IDS[0];
-  const name = nameInput(fixedName);
+  const name = nameInput();
   const status = h('p', { class: 'notice', role: 'status' });
   const detail = h('div', { class: 'detail' });
   const confirm = h('button', { type: 'button', class: 'primary' });
-  const leave = onLeave ? h('button', { type: 'button', onclick: onLeave }, t().menu.back) : null;
+  const leave = h('button', { type: 'button', onclick: onLeave }, t().menu.back);
 
   const cards = CHARACTER_IDS.map((id) => {
     const { hp, energy, resource } = CHARACTERS[id];

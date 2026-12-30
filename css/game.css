@@ -52,6 +52,11 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Pulling the page down on a phone would reload it, and end a match with a friend. */
+.connected {
+  overscroll-behavior: none;
+}
+
 #app {
   max-width: 960px;
   margin: 0 auto;
@@ -228,11 +233,6 @@ button[aria-disabled="true"] {
   justify-content: center;
 }
 
-.title .small {
-  flex-basis: 100%;
-  order: 1;
-}
-
 .credits {
   color: var(--muted);
 }
@@ -258,6 +258,116 @@ button[aria-disabled="true"] {
 
 .language[aria-pressed="true"] {
   border-color: var(--gold);
+}
+
+/* -------------------------------------------------------------- pairing */
+
+.pairing {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  padding: 0.8rem 1rem;
+  text-align: center;
+}
+
+.instructions,
+.progress {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 24rem;
+  text-wrap: balance;
+}
+
+.pairing h1 {
+  color: var(--gold);
+}
+
+.pairing .actions {
+  justify-content: center;
+}
+
+.pairing button {
+  padding-inline: 0.75rem;
+}
+
+/* As large as possible, so that it is easy to scan. */
+.qr,
+.camera {
+  flex: none;
+  width: min(100%, 23rem, 100dvh - 15rem);
+  aspect-ratio: 1;
+}
+
+.qr {
+  image-rendering: pixelated;
+}
+
+.camera {
+  overflow: hidden;
+  background: var(--ink);
+  border: 6px solid var(--raised);
+}
+
+.camera video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.camera .mirrored {
+  transform: scaleX(-1);
+}
+
+/* A phone on its side has no room above and below the code. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .pairing {
+    display: grid;
+    grid-template-columns: auto minmax(0, 24rem);
+    align-content: center;
+    gap: 1rem 1.5rem;
+  }
+
+  .instructions {
+    align-self: end;
+    grid-column: 2;
+  }
+
+  .progress {
+    align-self: start;
+    grid-column: 2;
+  }
+
+  .qr,
+  .camera {
+    grid-area: 1 / 1 / 3 / 2;
+    align-self: start;
+    width: calc(100dvh - 1.6rem);
+  }
+
+  .pairing:not(:has(.qr, .camera)) {
+    grid-template-columns: 0 minmax(0, 24rem);
+  }
+}
+
+.interrupted {
+  position: fixed;
+  z-index: 10;
+  inset: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem 1rem;
+  padding: calc(0.6rem + env(safe-area-inset-top)) 1rem 0.6rem;
+  text-align: center;
+  background: var(--panel);
+  border-bottom: 3px solid var(--gold);
 }
 
 /* --------------------------------------------------------------- select */
@@ -299,10 +409,6 @@ button[aria-disabled="true"] {
 .player-name input::placeholder {
   color: var(--muted);
   opacity: 0.7;
-}
-
-.player-name input:disabled {
-  opacity: 0.6;
 }
 
 .levels {
