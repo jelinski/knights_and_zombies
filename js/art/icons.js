@@ -36,6 +36,21 @@ const flame = (p, x, y, size) => p.fill(x - size, y - size, size * 2 + 1, size *
 const flask = (p, color, light) => p.rect(6, 1, 4, 2, WOOD).rect(6, 3, 4, 3, '#d7f3ff')
   .fill(2, 5, 12, 10, (x, y) => (Math.hypot(x - 5.5, y - 4.5) < 5.4 ? (y < 2 ? '#d7f3ff' : x < 4 && y < 6 ? light : color) : null));
 
+/** A stone shield in front of a flask. Nothing in it is blue, or the potion would look like mana. */
+const STONE_SHIELD = [
+  'ooooooooooo',
+  'oRRRRRRRRRo',
+  'oRLLLRDDDRo',
+  'oRLLLRDDDRo',
+  'oRRRRRRRRRo',
+  'oRLLLRDDDRo',
+  'ooRLLRDDRoo',
+  '.ooRLRDRoo.',
+  '..ooRRRoo..',
+  '...ooRoo...',
+  '....ooo....',
+];
+
 const speed = (p, color) => p.rect(0, 5, 4, 1, color).rect(1, 8, 4, 1, color).rect(0, 11, 4, 1, color);
 
 const PAINTERS = {
@@ -56,7 +71,7 @@ const PAINTERS = {
   potion: (p) => flask(p, '#ff5a7d', '#ffc2d0'),
   healing: (p) => { flask(p, '#ff5a7d', '#ffc2d0'); p.rect(7, 8, 2, 6, '#ffffff').rect(5, 10, 6, 2, '#ffffff'); },
   rage: (p) => { flask(p, '#f2832a', '#ffd08a'); blade(p, 5, 13, -50, 8); },
-  stone: (p) => { flask(p, '#8c97ad', '#d5dcea'); p.fill(5, 8, 6, 6, (x, y) => (Math.abs(x - 2.5) <= 3 - Math.max(0, y - 2) ? '#3f78d0' : null)); },
+  stone: (p) => { flask(p, '#8d8578', '#c9c1b2'); p.map(STONE_SHIELD, { o: '#17121f', R: '#fbf8f0', L: '#a8a196', D: '#7a7368' }, 5, 5); },
   poison: (p) => p.ellipse(7.5, 9, 5, 5, '#8fd14a').rect(7, 1, 2, 4, '#8fd14a').rect(6, 3, 4, 3, '#8fd14a').rect(5, 8, 2, 3, '#20301a').rect(9, 8, 2, 3, '#20301a').rect(7, 12, 2, 1, '#20301a'),
   fury: (p) => { blade(p, 3, 13, -45, 14); p.rect(1, 2, 2, 5, '#ff6b4a').rect(0, 3, 4, 2, '#ff6b4a'); },
   armor: (p) => guard(p, 3, 2),

@@ -16,7 +16,7 @@ const SLOT_TIME = 1050;
 const REACH = 52;
 
 const AURA_COLORS = { fury: 0xff6b4a, stone: 0x9fb4d8, vigor: 0xffd84a };
-const POTION_COLORS = { healing: 0xff5a7d, rage: 0xf2832a, stone: 0xb9c4d8 };
+const POTION_COLORS = { healing: 0xff5a7d, rage: 0xf2832a, stone: 0xb5ada0 };
 
 /** Things floating through the air of each arena. */
 const AMBIENT = {
