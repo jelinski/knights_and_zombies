@@ -12,7 +12,6 @@
  *   poison     poison ticks (1 damage per slot) applied by an unblocked hit
  *   push       tiles the target is moved: positive = away, negative = closer
  *   pierce     ignores block
- *   heavy      even a full block only halves the damage
  *   quick      also hits a target that was in range before anyone moved
  *   reduction  share of the damage a block absorbs (1 = everything)
  */
@@ -36,14 +35,14 @@ export const CHARACTERS = {
     bio: 'Shiny armour, a sword and a shield that stops almost anything. Patient and hard to crack.',
     arena: 'Castle',
     resource: 'Energy',
-    hp: 22,
+    hp: 23,
     energy: 5,
     commands: [
       forward,
       back,
-      { id: 'attack', name: 'Sword', kind: 'attack', icon: 'sword', cost: 2, slots: 1, range: 1, damage: 4 },
+      { id: 'attack', name: 'Sword', kind: 'attack', icon: 'sword', cost: 2, slots: 1, range: 1, damage: 3 },
       { id: 'block', name: 'Shield', kind: 'block', icon: 'shield', cost: 1, slots: 1, reduction: 1 },
-      { id: 'special', name: 'Shield bash', kind: 'attack', icon: 'bash', cost: 2, slots: 1, range: 1, damage: 3, pierce: true, push: 1 },
+      { id: 'special', name: 'Shield bash', kind: 'attack', icon: 'bash', cost: 3, slots: 1, range: 1, damage: 3, pierce: true, push: 1 },
     ],
   },
   zombie: {
@@ -53,7 +52,7 @@ export const CHARACTERS = {
     bio: 'His claws are weak, but the poison keeps biting. Grabs anyone who tries to keep a distance.',
     arena: 'Cemetery',
     resource: 'Energy',
-    hp: 20,
+    hp: 19,
     energy: 5,
     commands: [
       forward,
@@ -67,15 +66,15 @@ export const CHARACTERS = {
     id: 'mage',
     name: 'Mage',
     title: 'Keeper of the library',
-    bio: 'Throws fireballs from afar and shoves people away with a staff. Runs dry when mana is wasted.',
+    bio: 'Throws fireballs from afar and hits hard with a staff. Fragile, and runs dry when mana is wasted.',
     arena: 'Library',
     resource: 'Mana',
-    hp: 18,
-    energy: 6,
+    hp: 15,
+    energy: 5,
     commands: [
       forward,
       back,
-      { id: 'attack', name: 'Staff', kind: 'attack', icon: 'staff', cost: 1, slots: 1, range: 1, damage: 2, push: 1 },
+      { id: 'attack', name: 'Staff', kind: 'attack', icon: 'staff', cost: 1, slots: 1, range: 1, damage: 3 },
       { id: 'block', name: 'Ward', kind: 'block', icon: 'shield', cost: 1, slots: 1, reduction: 0.5 },
       { id: 'special', name: 'Fireball', kind: 'attack', icon: 'fire', cost: 3, slots: 1, range: 4, minRange: 2, damage: 4, projectile: true },
     ],
@@ -87,21 +86,21 @@ export const CHARACTERS = {
     bio: 'Her daggers cost nothing and strike before you can step away. She never blocks, she is simply not there.',
     arena: 'Forest',
     resource: 'Energy',
-    hp: 13,
+    hp: 16,
     energy: 5,
     commands: [
       forward,
       back,
       { id: 'attack', name: 'Daggers', kind: 'attack', icon: 'dagger', cost: 0, slots: 1, range: 1, damage: 2, quick: true },
       { id: 'dodge', name: 'Leap back', kind: 'dodge', icon: 'dodge', cost: 2, slots: 1, step: -2 },
-      { id: 'special', name: 'Dash stab', kind: 'attack', icon: 'dash', cost: 2, slots: 1, step: 2, range: 1, damage: 3, pierce: true },
+      { id: 'special', name: 'Dash stab', kind: 'attack', icon: 'dash', cost: 2, slots: 1, step: 2, range: 1, damage: 2, pierce: true },
     ],
   },
   orc: {
     id: 'orc',
     name: 'Orc',
     title: 'Chief of the war camp',
-    bio: 'Too proud to block and too heavy to jump. The axe is slow, but it reaches far and no shield fully stops it.',
+    bio: 'Too proud to block and too heavy to jump. The axe is slow, but it reaches far and hits harder than anything else.',
     arena: 'War camp',
     resource: 'Energy',
     hp: 20,
@@ -109,7 +108,7 @@ export const CHARACTERS = {
     commands: [
       forward,
       back,
-      { id: 'attack', name: 'Axe smash', kind: 'attack', icon: 'axe', cost: 3, slots: 2, range: 2, damage: 5, heavy: true },
+      { id: 'attack', name: 'Axe smash', kind: 'attack', icon: 'axe', cost: 3, slots: 2, range: 2, damage: 5 },
       { id: 'special', name: 'Kick', kind: 'attack', icon: 'kick', cost: 2, slots: 1, range: 1, damage: 1, push: 1 },
     ],
   },
@@ -155,7 +154,6 @@ export function describeCommand(command) {
     else parts.push(`Range ${command.range}.`);
     if (command.poison) parts.push(`Poison: 1 damage for ${command.poison} slots.`);
     if (command.pierce) parts.push('Ignores block.');
-    if (command.heavy) parts.push('Block stops only half.');
     if (command.quick) parts.push('Too quick to sidestep.');
     if (command.push > 0) parts.push(`Pushes ${command.push} tile.`);
     if (command.push < 0) parts.push(`Pulls ${-command.push} tile closer.`);

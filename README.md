@@ -1,14 +1,14 @@
 # Knights & Zombies
 
-A turn-based pixel art duel for two friends, played in the browser. Both players secretly plan five moves, then watch the plans collide. There is no computer opponent: you always play against a human.
+A turn-based pixel art duel, played in the browser against a friend or against the computer. Both players secretly plan five moves, then watch the plans collide.
 
 ![The Thief attacks the Knight in the forest](docs/screenshot.png)
 
-> **Status:** the game is playable in two windows of the same browser. Pairing two phones with QR codes over WebRTC is the next step, see [Roadmap](#roadmap).
+> **Status:** you can play against the computer, or against a friend in two windows of the same browser. Pairing two phones with QR codes over WebRTC is the next step, see [Roadmap](#roadmap).
 
 ## How to play
 
-1. Open the game and press **Open the player 2 window**.
+1. Open the game and press **Play against the computer**. To play with a friend, press **Open the player 2 window** instead.
 2. Each player chooses a fighter. The choice stays hidden until both have made one.
 3. Plan five slots and press **Ready**. Click a slot to take a command out again. On a keyboard, use the number keys, Backspace and Enter.
 4. When both are ready, the round plays out. Repeat until somebody drops to 0 HP.
@@ -33,29 +33,29 @@ A turn-based pixel art duel for two friends, played in the browser. Both players
 
 | | HP | Energy | Home arena | Style |
 |---|---|---|---|---|
-| **Knight** | 22 | 5 | Castle | Patient. His shield stops all damage. |
-| **Zombie** | 20 | 5 | Cemetery | Poisons, and pulls runaways back. |
-| **Mage** | 18 | 6 mana | Library | Attacks from afar, weak up close. |
-| **Thief** | 13 | 5 | Forest | Fast and free attacks, very few HP. |
+| **Knight** | 23 | 5 | Castle | Patient. His shield stops all damage. |
+| **Zombie** | 19 | 5 | Cemetery | Poisons, and pulls runaways back. |
+| **Mage** | 15 | 5 mana | Library | Attacks from afar, but falls quickly. |
+| **Thief** | 16 | 5 | Forest | Fast and free attacks, few HP. |
 | **Orc** | 20 | 5 | War camp | Slow, huge hits. Cannot block. |
 
 Everybody can step *Forward* (+1 energy) and *Back* (free). These are the other commands:
 
 | Fighter | Command | Cost | Effect |
 |---|---|---|---|
-| Knight | Sword | 2 | 4 damage, range 1 |
+| Knight | Sword | 2 | 3 damage, range 1 |
 | | Shield | 1 | Stops all damage |
-| | Shield bash | 2 | 3 damage, range 1, ignores block, pushes 1 tile |
+| | Shield bash | 3 | 3 damage, range 1, ignores block, pushes 1 tile |
 | Zombie | Claws | 2 | 2 damage, range 1, then 1 poison damage for 3 slots unless blocked |
-| | Arms up | 1 | Stops half of the damage |
+| | Arms up | 1 | Stops half of the damage, rounded up |
 | | Grab | 2 | 2 damage, range 2, ignores block, pulls 1 tile closer |
-| Mage | Staff | 1 | 2 damage, range 1, pushes 1 tile |
-| | Ward | 1 | Stops half of the damage |
+| Mage | Staff | 1 | 3 damage, range 1 |
+| | Ward | 1 | Stops half of the damage, rounded up |
 | | Fireball | 3 | 4 damage, range 2 to 4 |
 | Thief | Daggers | 0 | 2 damage, range 1, cannot be sidestepped |
 | | Leap back | 2 | Jumps back 2 tiles and avoids every attack |
-| | Dash stab | 2 | Dashes up to 2 tiles, then 3 damage, ignores block |
-| Orc | Axe smash | 3 | Takes 2 slots. 5 damage, range 2, block stops only half |
+| | Dash stab | 2 | Dashes up to 2 tiles, then 2 damage, ignores block |
+| Orc | Axe smash | 3 | Takes 2 slots. 5 damage, range 2 |
 | | Kick | 2 | 1 damage, range 1, pushes 1 tile |
 
 ## Development
@@ -78,7 +78,8 @@ The content of `dist/` can be hosted anywhere, including a subfolder such as Git
 
 | Path | Content |
 |---|---|
-| `js/engine/` | The rules as a pure state machine. `characters.js` holds every number. |
+| `js/engine/` | The rules as a pure state machine. `characters.js` holds every number, `strategy.js` finds good plans. |
+| `js/computer.js` | The computer opponent |
 | `js/net/` | How the players talk to each other |
 | `js/game.js` | The flow of a match |
 | `js/scene/` | The animated arena, made with [Phaser](https://phaser.io) |
@@ -92,19 +93,25 @@ Only decisions travel between the players. Both browsers feed the same decisions
 
 To keep it fair, each side first sends only a hash of its plan. The plan itself follows once both hashes have arrived, so nobody can peek. Every round also includes a checksum of the match, which stops the game if the two sides ever disagree.
 
+### The computer opponent
+
+The computer is a complete second player. It talks to the game through the same messages as a friend would, so it also has to lock in its plan before it gets to see yours.
+
+Each round it lets a few dozen plans for both sides play against each other in the real engine, improves the best ones, and then picks with the odds that are hardest to exploit. It therefore does not always answer the same situation in the same way. In simulations it beats a player who only walks up and hits about 70% of the time.
+
 ### Balance
 
-`npm run balance` lets simulated players fight every pairing with the real engine. Run it after changing a number in `js/engine/characters.js`. The simulated players are decent but not brilliant, so real matches have the last word.
+`npm run balance` lets two computer opponents fight every pairing. Run it after changing a number in `js/engine/characters.js`. They are decent but not brilliant, so real matches have the last word.
 
-Latest result: win rate of the fighter on the left, 1000 matches per pairing, 6.5 rounds on average.
+Latest result: win rate of the fighter on the left, 1000 matches per pairing, 5.7 rounds on average.
 
 | | Knight | Zombie | Mage | Thief | Orc | Average |
 |---|---|---|---|---|---|---|
-| **Knight** | 50% | 55% | 39% | 70% | 29% | 48% |
-| **Zombie** | 45% | 48% | 38% | 56% | 43% | 46% |
-| **Mage** | 61% | 62% | 51% | 24% | 66% | 53% |
-| **Thief** | 30% | 44% | 76% | 49% | 48% | 50% |
-| **Orc** | 71% | 57% | 34% | 52% | 49% | 53% |
+| **Knight** | 51% | 41% | 47% | 52% | 46% | 46% |
+| **Zombie** | 59% | 51% | 46% | 51% | 55% | 53% |
+| **Mage** | 53% | 54% | 51% | 39% | 51% | 49% |
+| **Thief** | 48% | 49% | 61% | 49% | 60% | 55% |
+| **Orc** | 54% | 45% | 49% | 40% | 51% | 47% |
 
 ## Roadmap
 

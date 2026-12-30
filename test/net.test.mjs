@@ -1,21 +1,23 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BroadcastTransport } from '../js/net/broadcast-transport.js';
+import { linkTransports } from '../js/net/linked-transport.js';
 import { PROTOCOL_VERSION, Session } from '../js/net/session.js';
 
 const tick = (ms = 30) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
-/** Two sessions wired together in memory, with a log of everything sent. */
+/** Two connected sessions, with a log of everything they send. */
 function pair() {
   const log = [];
-  const ends = [{}, {}];
-  ends.forEach((end, seat) => {
+  const sessions = linkTransports().map((end, seat) => {
+    const { send } = end;
     end.send = (message) => {
       log.push({ seat, ...message });
-      queueMicrotask(() => ends[1 - seat].onMessage(structuredClone(message)));
+      send(message);
     };
+    return new Session(end, seat);
   });
-  return { log, sessions: ends.map((end, seat) => new Session(end, seat)) };
+  return { log, sessions };
 }
 
 describe('session', () => {
@@ -34,6 +36,7 @@ describe('session', () => {
     assert.deepEqual(log.map((m) => m.type), ['commit']);
     assert.ok(!JSON.stringify(log).includes('attack'));
     assert.equal(two.peerIsReady('round'), true);
+    assert.equal(one.peerIsReady('round'), false, 'waiting for the other player does not make them ready');
     await Promise.all([waiting, two.exchange('round', ['block'])]);
   });
 

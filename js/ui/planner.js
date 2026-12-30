@@ -54,8 +54,11 @@ export function narrate(slot, state, seat) {
   return lines.length ? `${lines.join('. ')}.` : 'You both look for a better position.';
 }
 
-/** The panel below the arena: planning, watching and the result. */
-export function createPlanner() {
+/**
+ * The panel below the arena: planning, watching and the result.
+ * @param computer  the opponent is the computer
+ */
+export function createPlanner({ computer = false } = {}) {
   const element = h('div', { class: 'planner' });
   let stopKeys = () => {};
   let status = null;
@@ -67,7 +70,7 @@ export function createPlanner() {
     return h(
       'p',
       { class: 'briefing' },
-      aura ? h('span', {}, `${aura.name}: ${aura.description}`) : h('span', {}, 'Fill five slots. Your friend cannot see your plan.'),
+      aura ? h('span', {}, `${aura.name}: ${aura.description}`) : h('span', {}, `Fill five slots. ${computer ? 'The computer' : 'Your friend'} cannot see your plan.`),
       extra ? h('span', { class: 'warning' }, `Sudden death: both lose ${extra} HP after this round.`) : null,
       energy,
     );
@@ -77,8 +80,9 @@ export function createPlanner() {
     element,
 
     /** Lets the player build a plan. Resolves once it is locked in. */
-    plan(state, seat, { peerReady }) {
+    plan(state, seat) {
       const fighter = state.fighters[seat];
+      const rival = CHARACTERS[state.fighters[1 - seat].character].name;
       const { resource } = CHARACTERS[fighter.character];
       const distance = state.fighters[1].pos - state.fighters[0].pos;
       let plan = [];
@@ -89,7 +93,7 @@ export function createPlanner() {
       const hint = h('p', { class: 'hint', role: 'status' });
       const ready = h('button', { type: 'button', class: 'primary' }, 'Ready');
       const clear = h('button', { type: 'button' }, 'Clear');
-      status = h('p', { class: 'peer', role: 'status' }, peerReady ? 'Your friend is ready.' : '');
+      status = h('p', { class: 'peer', role: 'status' });
 
       const describe = (command) => (command.kind === 'potion'
         ? `${POTIONS[fighter.potion].name}. ${POTIONS[fighter.potion].description}` : describeCommand(command));
@@ -138,7 +142,7 @@ export function createPlanner() {
         render();
       }
 
-      hint.textContent = distance === 1 ? 'You stand right next to each other.' : `Your friend is ${distance} tiles away.`;
+      hint.textContent = distance === 1 ? 'You stand right next to each other.' : `The ${rival} is ${distance} tiles away.`;
       clear.addEventListener('click', () => { plan = []; render(); });
       render();
       element.className = 'planner planning';
@@ -156,7 +160,7 @@ export function createPlanner() {
           stopKeys();
           render();
           element.classList.add('locked');
-          status.textContent = 'Locked in. Waiting for your friend…';
+          status.textContent = computer ? 'Locked in.' : 'Locked in. Waiting for your friend…';
           resolve(plan);
         };
         const onKey = (event) => {
@@ -196,10 +200,10 @@ export function createPlanner() {
     },
 
     /** Shows the result. Resolves when the player wants another match. */
-    result(title, text) {
+    result(title, text, onLeave) {
       const again = h('button', { type: 'button', class: 'primary' }, 'Play again');
       element.className = 'planner result';
-      element.replaceChildren(h('h2', { role: 'status' }, title), h('p', {}, text), h('div', { class: 'actions' }, again));
+      element.replaceChildren(h('h2', { role: 'status' }, title), h('p', {}, text), h('div', { class: 'actions' }, again, onLeave ? h('button', { type: 'button', onclick: onLeave }, 'Back to menu') : null));
       return new Promise((resolve) => { again.addEventListener('click', resolve, { once: true }); });
     },
 

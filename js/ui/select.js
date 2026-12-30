@@ -18,12 +18,18 @@ export function commandList(id) {
   )));
 }
 
-/** Lets the player choose a fighter. Resolves with its id. */
-export function chooseFighter(root, { peerReady }) {
+/**
+ * Lets the player choose a fighter.
+ * @param computer  the opponent is the computer
+ * @param onLeave   if given, there is a button that calls it to go back to the menu
+ * @returns {{choice, peerIsReady}} choice resolves with the id of the fighter
+ */
+export function chooseFighter(root, { computer, onLeave }) {
   let chosen = CHARACTER_IDS[0];
-  const status = h('p', { class: 'notice', role: 'status' }, peerReady ? 'Your friend has already chosen.' : '');
+  const status = h('p', { class: 'notice', role: 'status' });
   const detail = h('div', { class: 'detail' });
   const confirm = h('button', { type: 'button', class: 'primary' });
+  const leave = onLeave ? h('button', { type: 'button', onclick: onLeave }, 'Back to menu') : null;
 
   const cards = CHARACTER_IDS.map((id) => {
     const { name, hp, energy, resource } = CHARACTERS[id];
@@ -51,7 +57,7 @@ export function chooseFighter(root, { peerReady }) {
   }
   pick(chosen);
 
-  const section = h('section', { class: 'select' }, h('h1', {}, 'Choose your fighter'), h('div', { class: 'cards', role: 'radiogroup', 'aria-label': 'Fighters' }, cards), detail, h('div', { class: 'confirm' }, status, confirm));
+  const section = h('section', { class: 'select' }, h('h1', {}, 'Choose your fighter'), h('div', { class: 'cards', role: 'radiogroup', 'aria-label': 'Fighters' }, cards), detail, h('div', { class: 'confirm' }, status, leave, confirm));
   show(root, section);
 
   return {
@@ -60,7 +66,7 @@ export function chooseFighter(root, { peerReady }) {
         section.classList.add('locked');
         section.querySelectorAll('input').forEach((input) => { input.disabled = true; });
         confirm.disabled = true;
-        status.textContent = 'Waiting for your friend to choose…';
+        status.textContent = computer ? 'Preparing the arena…' : 'Waiting for your friend to choose…';
         resolve(chosen);
       }, { once: true });
     }),

@@ -1,10 +1,43 @@
+import { playAsComputer } from './computer.js';
 import { loadArena, playMatches } from './game.js';
 import { BroadcastTransport } from './net/broadcast-transport.js';
+import { linkTransports } from './net/linked-transport.js';
 import { Session, SessionError } from './net/session.js';
 import { h } from './ui/dom.js';
 import { showTitle } from './ui/title.js';
 
 const root = document.getElementById('app');
+
+class PlayerLeft extends Error {}
+
+/** The main menu. `friendActions` are the ways to play against another person. */
+function showMenu(friendActions) {
+  showTitle(root, {
+    actions: [
+      h('button', { type: 'button', class: 'primary', onclick: () => playAlone(friendActions) }, 'Play against the computer'),
+      ...friendActions,
+    ],
+  });
+}
+
+/** Plays against the computer until the player goes back to the menu. */
+function playAlone(friendActions) {
+  const [here, there] = linkTransports();
+  const session = new Session(here, 0);
+  const computer = new Session(there, 1);
+  const onLeave = () => [session, computer].forEach((side) => side.end(new PlayerLeft()));
+
+  // If the computer fails, the match cannot go on either.
+  playAsComputer(computer, 1).catch((error) => session.end(error));
+  playMatches(root, session, 0, { computer: true, onLeave }).catch((error) => {
+    if (error instanceof PlayerLeft) {
+      showMenu(friendActions);
+      return;
+    }
+    console.error(error);
+    showTitle(root, { error: true, message: 'Something went wrong. Reload the page to start again.' });
+  });
+}
 
 /** Keeps a match running over a transport, also when the friend leaves and comes back. */
 function connect(transport, seat, waiting) {
@@ -38,8 +71,6 @@ function connect(transport, seat, waiting) {
   window.addEventListener('pageshow', (event) => { if (event.persisted) window.location.reload(); });
   transport.start();
 }
-
-class PlayerLeft extends Error {}
 
 /* ---------------------------------------------------------------------------
  * DEVELOPMENT ONLY: play in two windows of one browser. This part and
@@ -78,19 +109,17 @@ function startLocalTest() {
   } else if (room) {
     host(room);
   } else {
-    showTitle(root, {
-      actions: [h('button', {
-        type: 'button',
-        class: 'primary',
-        onclick: () => {
-          const id = Math.random().toString(36).slice(2, 8);
-          // Keeping the room in the address lets player 1 reload without losing player 2.
-          window.history.replaceState(null, '', urlFor(id, 1));
-          openSecondWindow(id);
-          host(id);
-        },
-      }, 'Open the player 2 window')],
-    });
+    showMenu([h('button', {
+      type: 'button',
+      class: 'primary',
+      onclick: () => {
+        const id = Math.random().toString(36).slice(2, 8);
+        // Keeping the room in the address lets player 1 reload without losing player 2.
+        window.history.replaceState(null, '', urlFor(id, 1));
+        openSecondWindow(id);
+        host(id);
+      },
+    }, 'Open the player 2 window')]);
   }
 }
 

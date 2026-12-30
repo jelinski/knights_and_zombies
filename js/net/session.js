@@ -10,6 +10,12 @@ export const PROTOCOL_VERSION = 1;
 
 export class SessionError extends Error {}
 
+/** Names of the decisions in a match. Both players have to use the same ones. */
+export const decisionKey = {
+  fighter: (match) => `match-${match}/fighter`,
+  round: (match, round) => `match-${match}/round-${round}`,
+};
+
 const toHex = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 
 async function sha256(value) {
@@ -51,7 +57,9 @@ export class Session {
     }
     if (message.type !== 'commit' && message.type !== 'reveal') return;
     // Only the first message counts, a promise ignores any later resolve().
-    this.slot(message.type, message.key).resolve(message);
+    const slot = this.slot(message.type, message.key);
+    slot.arrived = true;
+    slot.resolve(message);
     if (message.type === 'commit') this.onPeerReady(message.key);
   }
 
@@ -61,7 +69,7 @@ export class Session {
 
   /** Has the opponent already locked in a choice for this key? */
   peerIsReady(key) {
-    return this.inbox.has(`commit/${key}`);
+    return Boolean(this.inbox.get(`commit/${key}`)?.arrived);
   }
 
   /**

@@ -133,7 +133,7 @@ describe('movement', () => {
 describe('fighting', () => {
   test('a hit in range hurts, out of range it misses', () => {
     const near = resolveRound(setup('knight', 'zombie'), [plan('attack'), plan('forward')]);
-    assert.equal(near.slots[0].fighters[1].hp, hp('zombie') - 4);
+    assert.equal(near.slots[0].fighters[1].hp, hp('zombie') - 3);
     const far = resolveRound(setup('knight', 'zombie', { pos: [1, 4] }), [plan('attack'), plan('forward')]);
     assert.equal(strikes(far.slots[0])[0].result, 'miss');
   });
@@ -146,12 +146,12 @@ describe('fighting', () => {
 
   test('stepping into an attack gets you hit', () => {
     const { slots } = resolveRound(setup('knight', 'zombie', { pos: [1, 3] }), [plan('attack'), plan('forward')]);
-    assert.equal(slots[0].fighters[1].hp, hp('zombie') - 4);
+    assert.equal(slots[0].fighters[1].hp, hp('zombie') - 3);
   });
 
   test('both fighters can hit each other in the same slot', () => {
     const { slots } = resolveRound(setup('knight', 'knight'), [plan('attack'), plan('attack')]);
-    assert.deepEqual(slots[0].fighters.map((f) => f.hp), [hp('knight') - 4, hp('knight') - 4]);
+    assert.deepEqual(slots[0].fighters.map((f) => f.hp), [hp('knight') - 3, hp('knight') - 3]);
   });
 
   test('the knight shield stops everything, other blocks stop half', () => {
@@ -160,12 +160,12 @@ describe('fighting', () => {
       type: 'strike', who: 0, command: 'attack', result: 'blocked', damage: 0, poisoned: false,
     });
     const arms = resolveRound(setup('knight', 'zombie'), [plan('attack'), plan('block')]);
-    assert.equal(arms.slots[0].fighters[1].hp, hp('zombie') - 2);
+    assert.equal(arms.slots[0].fighters[1].hp, hp('zombie') - 1);
   });
 
   test('blocking lasts for one slot only', () => {
     const { slots } = resolveRound(setup('knight', 'knight'), [plan('forward', 'attack'), plan('block', 'forward')]);
-    assert.equal(slots[1].fighters[1].hp, hp('knight') - 4);
+    assert.equal(slots[1].fighters[1].hp, hp('knight') - 3);
   });
 });
 
@@ -217,9 +217,10 @@ describe('signature moves', () => {
     assert.equal(strikes(near.slots[0])[0].result, 'miss');
   });
 
-  test('mage: two fireballs use up all the mana', () => {
+  test('mage: a second fireball has to wait until some mana is back', () => {
     const { fighters: [mage] } = setup('mage', 'orc');
-    assert.deepEqual(inspectPlan(mage, ['special', 'special']), { ok: true, reason: null, slots: 2, energy: 0 });
+    assert.equal(inspectPlan(mage, ['special', 'special']).reason, 'energy');
+    assert.equal(inspectPlan(mage, ['special', 'forward', 'special']).ok, true);
   });
 
   test('thief: daggers hit a target that steps away', () => {
@@ -236,7 +237,7 @@ describe('signature moves', () => {
   test('thief: dash closes the gap and ignores block', () => {
     const { slots } = resolveRound(setup('thief', 'knight', { pos: [1, 4] }), [plan('special'), plan('block')]);
     assert.equal(slots[0].fighters[0].pos, 3);
-    assert.equal(slots[0].fighters[1].hp, hp('knight') - 3);
+    assert.equal(slots[0].fighters[1].hp, hp('knight') - 2);
   });
 
   test('orc: the smash winds up first and lands one slot later', () => {
@@ -250,9 +251,12 @@ describe('signature moves', () => {
     assert.equal(slots[1].fighters[1].hp, hp('zombie') - 5);
   });
 
-  test('orc: even the knight shield stops only half of the smash', () => {
-    const { slots } = resolveRound(setup('orc', 'knight'), [['attack', 'back', 'back', 'back'], plan('block', 'block')]);
-    assert.equal(slots[1].fighters[1].hp, hp('knight') - 2);
+  test('orc: a shield stops the smash, but only if it is up when the axe lands', () => {
+    const smash = ['attack', 'back', 'back', 'back'];
+    const inTime = resolveRound(setup('orc', 'knight'), [smash, plan('forward', 'block')]);
+    assert.equal(inTime.slots[1].fighters[1].hp, hp('knight'));
+    const tooEarly = resolveRound(setup('orc', 'knight'), [smash, plan('block', 'forward')]);
+    assert.equal(tooEarly.slots[1].fighters[1].hp, hp('knight') - 5);
   });
 });
 
@@ -284,9 +288,9 @@ describe('potions and auras', () => {
   test('the aura changes hits of both fighters', () => {
     const lost = (aura) => resolveRound(setup('knight', 'knight', { aura }), [plan('attack'), plan('attack')])
       .slots[0].fighters.map((f) => hp('knight') - f.hp);
-    assert.deepEqual(lost(null), [4, 4]);
-    assert.deepEqual(lost('fury'), [5, 5]);
-    assert.deepEqual(lost('stone'), [3, 3]);
+    assert.deepEqual(lost(null), [3, 3]);
+    assert.deepEqual(lost('fury'), [4, 4]);
+    assert.deepEqual(lost('stone'), [2, 2]);
   });
 
   test('a new aura shows up every round and energy comes back', () => {
@@ -305,7 +309,7 @@ describe('potions and auras', () => {
 
 describe('end of the match', () => {
   test('the round stops as soon as somebody falls', () => {
-    const state = setup('knight', 'zombie', { fighters: [{}, { hp: 4 }] });
+    const state = setup('knight', 'zombie', { fighters: [{}, { hp: 3 }] });
     const result = resolveRound(state, [plan('attack'), plan('forward')]);
     assert.equal(result.slots.length, 1);
     assert.equal(result.state.winner, 0);

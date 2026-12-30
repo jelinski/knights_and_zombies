@@ -26,9 +26,9 @@ export function openHelp() {
       h(
         'ol',
         {},
-        h('li', {}, `Every round you and your friend each plan ${RULES.slots} slots in secret.`),
+        h('li', {}, `Every round you and your opponent each plan ${RULES.slots} slots in secret.`),
         h('li', {}, 'When both are ready, the plans play out at the same time, slot by slot.'),
-        h('li', {}, 'Bring your friend down to 0 HP to win. If you fall together, it is a draw.'),
+        h('li', {}, 'Bring your opponent down to 0 HP to win. If you fall together, it is a draw.'),
       ),
       h('h3', {}, 'Good to know'),
       h(

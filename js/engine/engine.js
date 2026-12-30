@@ -167,10 +167,7 @@ function strike(attack, defence, distanceBefore, distance, attackerBuff, defende
   if (defence && defence.kind === 'dodge') return { result: 'dodged', damage: 0 };
   let damage = attack.damage + attackerBuff.damage + ((aura && aura.damage) || 0);
   const blocked = Boolean(defence && defence.kind === 'block' && !attack.pierce);
-  if (blocked) {
-    const reduction = attack.heavy ? Math.min(0.5, defence.reduction) : defence.reduction;
-    damage = Math.floor(damage * (1 - reduction));
-  }
+  if (blocked) damage = Math.floor(damage * (1 - defence.reduction));
   damage = Math.max(0, damage - defenderBuff.armor - ((aura && aura.armor) || 0));
   return { result: blocked ? 'blocked' : 'hit', damage };
 }

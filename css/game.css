@@ -159,6 +159,10 @@ button[aria-disabled="true"] {
   color: var(--gold);
 }
 
+.notice:empty {
+  display: none;
+}
+
 .notice.error,
 .warning {
   color: #ff9a8a;
