@@ -20,6 +20,10 @@ function showMenu(friendActions) {
   });
 }
 
+/** Leaves a room by opening the page without one. Reloading alone would come back to the same room. */
+const leaveRoom = () => window.location.assign(window.location.pathname);
+const menuButton = () => h('button', { type: 'button', onclick: leaveRoom }, 'Back to menu');
+
 /** Plays against the computer until the player goes back to the menu. */
 function playAlone(friendActions) {
   const [here, there] = linkTransports();
@@ -45,7 +49,7 @@ function connect(transport, seat, waiting) {
 
   transport.onOpen = () => {
     session = new Session(transport, seat);
-    playMatches(root, session, seat).catch((error) => {
+    playMatches(root, session, seat, { onLeave: leaveRoom }).catch((error) => {
       if (error instanceof PlayerLeft) {
         showTitle(root, { ...waiting, message: 'Your friend left the match. Waiting for them to come back…' });
         return;
@@ -54,13 +58,18 @@ function connect(transport, seat, waiting) {
       transport.close();
       showTitle(root, {
         error: true,
+        actions: [menuButton()],
         message: error instanceof SessionError ? error.message : 'Something went wrong. Reload both pages to start again.',
       });
     });
   };
   transport.onClose = (reason) => {
     if (reason === 'taken') {
-      showTitle(root, { error: true, message: 'This player is already in the match, in another window.' });
+      showTitle(root, {
+        error: true,
+        actions: [menuButton()],
+        message: 'This player is already in the match, in another window.',
+      });
     } else {
       session?.end(new PlayerLeft());
     }
@@ -95,6 +104,7 @@ function startLocalTest() {
       message: 'Waiting for player 2…',
       actions: [
         h('button', { type: 'button', class: 'primary', onclick: () => openSecondWindow(id) }, 'Open the player 2 window'),
+        menuButton(),
         h('p', { class: 'small' }, 'No window? Your browser may have blocked it, so ', link, '.'),
       ],
     };
@@ -103,7 +113,7 @@ function startLocalTest() {
   };
 
   if (room && seat === 1) {
-    const waiting = { message: 'Looking for player 1. Keep their window open…' };
+    const waiting = { message: 'Looking for player 1. Keep their window open…', actions: [menuButton()] };
     showTitle(root, waiting);
     connect(new BroadcastTransport(room, 1), 1, waiting);
   } else if (room) {
