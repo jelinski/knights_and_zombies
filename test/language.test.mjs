@@ -45,18 +45,19 @@ function sentences(texts) {
   add('story.poisoned', texts.story.poisoned(3));
   add('story.suddenDeath', texts.story.suddenDeath(2));
 
+  const player = (character) => ({ character, name: '' });
   CHARACTER_IDS.forEach((id) => {
     add('select.about', texts.select.about(id));
     add('select.confirm', texts.select.confirm(id));
     add('story.you', texts.story.you(texts.fighters[id].name));
-    [1, 2, 5].forEach((n) => add('plan.distance', texts.plan.distance(id, n)));
+    [1, 2, 5].forEach((n) => add('plan.distance', texts.plan.distance(player(id), n)));
     CHARACTER_IDS.forEach((other) => {
-      add('result.winText', texts.result.winText(id, other, 4));
-      add('result.loseText', texts.result.loseText(id, other, 4));
+      add('result.winText', texts.result.winText(player(id), player(other), 4));
+      add('result.loseText', texts.result.loseText(player(id), player(other), 4));
     });
     CHARACTERS[id].commands.forEach((command) => add(`describe.${id}.${command.id}`, texts.describe(command)));
     [true, false].forEach((you) => {
-      const who = { you, character: id };
+      const who = { you, ...player(id) };
       add('story.windup', texts.story.windup(who));
       add('story.poison', texts.story.poison(who, 1));
       Object.keys(POTIONS).forEach((potion) => add('story.drink', texts.story.drink(who, potion)));
@@ -105,6 +106,28 @@ describe('texts', () => {
       }));
     });
     assert.ok(commandName('orc', POTION_COMMAND.id));
+  });
+
+  test('the name of a player replaces the fighter', () => {
+    const mine = { you: true, character: 'thief', name: 'Bob' };
+    const theirs = { you: false, character: 'orc', name: 'Anna' };
+    Object.values(LANGUAGES).forEach((texts) => {
+      [
+        texts.plan.distance(theirs, 3),
+        texts.story.windup(theirs),
+        texts.story.drink(theirs, 'rage'),
+        texts.story.poison(theirs, 1),
+        texts.story.strike(theirs, 'special', 'hit', 1),
+        texts.result.winText(mine, theirs, 2),
+        texts.result.loseText(mine, theirs, 2),
+      ].forEach((text) => {
+        assert.match(text, /Anna/);
+        assert.doesNotMatch(text, /Orc|Ork|the Anna|undefined/i);
+      });
+      assert.doesNotMatch(texts.story.windup(mine), /Bob/);
+    });
+    assert.equal(pl.result.winText(mine, theirs, 2), 'Twoja Złodziejka pokonuje gracza Anna w rundzie 2.');
+    assert.equal(en.result.loseText(mine, theirs, 2), 'Anna beats your Thief in round 2.');
   });
 
   test('Polish numbers get the right form of the word', () => {

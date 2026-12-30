@@ -66,8 +66,11 @@ const potions = {
 
 const DRINKS = { healing: 'miksturę leczenia', rage: 'miksturę szału', stone: 'miksturę kamienia' };
 
-/** Who does something: "Używasz" or "Ork używa". */
-const does = ({ you, character }, mine, theirs) => (you ? mine : `${fighters[character].name} ${theirs}`);
+/** The opponent at the start of a sentence: the name of the player, or else the fighter. */
+const opponent = ({ name, character }) => name || fighters[character].name;
+
+/** Who does something: "Używasz", "Ork używa" or "Anna używa". */
+const does = (who, mine, theirs) => (who.you ? mine : `${opponent(who)} ${theirs}`);
 
 export default {
   name: 'Polski',
@@ -143,6 +146,8 @@ export default {
 
   select: {
     title: 'Wybierz postać',
+    name: 'Nazwa gracza',
+    optional: 'opcjonalnie',
     fighters: 'Postacie',
     difficulty: 'Trudność',
     levels: { easy: 'Łatwa', normal: 'Normalna' },
@@ -157,7 +162,7 @@ export default {
     fill: (n, computer) => `Zaplanuj ${slots(n)}. ${computer ? 'Komputer' : 'Przeciwnik'} nie widzi twojego planu.`,
     suddenDeath: (damage) => `Nagła śmierć: po tej rundzie obie postacie stracą ${damage} PŻ.`,
     left: (n, max, resource) => `Pozostało ${resource === 'mana' ? 'many' : 'energii'}: ${n} z ${max}`,
-    distance: (id, n) => (n === 1 ? 'Stoicie tuż obok siebie.' : `${fighters[id].name} stoi ${tiles(n)} od ciebie.`),
+    distance: (who, n) => (n === 1 ? 'Stoicie tuż obok siebie.' : `${opponent(who)} stoi ${tiles(n)} od ciebie.`),
     slot: (n, name) => `Ruch ${n}: ${name}`,
     remove: 'Usuń',
     ready: 'Gotowe',
@@ -197,9 +202,10 @@ export default {
     draw: 'Remis',
     drawText: 'Obie postacie padają jednocześnie.',
     win: 'Wygrywasz!',
-    winText: (mine, theirs, round) => `${CASES[mine].your} ${fighters[mine].name} pokonuje ${CASES[theirs].whom} w rundzie ${round}.`,
+    // Names cannot be put into the right case, but "gracza Anna" works for all of them.
+    winText: (mine, theirs, round) => `${CASES[mine.character].your} ${fighters[mine.character].name} pokonuje ${theirs.name ? `gracza ${theirs.name}` : CASES[theirs.character].whom} w rundzie ${round}.`,
     lose: 'Przegrywasz',
-    loseText: (mine, theirs, round) => `${fighters[theirs].name} pokonuje ${CASES[mine].yours} ${CASES[mine].whom} w rundzie ${round}.`,
+    loseText: (mine, theirs, round) => `${opponent(theirs)} pokonuje ${CASES[mine.character].yours} ${CASES[mine.character].whom} w rundzie ${round}.`,
     again: 'Zagraj ponownie',
   },
 

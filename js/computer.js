@@ -41,9 +41,9 @@ export function choosePlan(state, seat, level, random) {
  */
 export async function playAsComputer(session, seat, opponent, random = Math.random) {
   for (let number = 1; ; number += 1) {
-    const choice = CHARACTER_IDS[Math.floor(random() * CHARACTER_IDS.length)];
-    const { values: characters, seed } = await session.exchange(decisionKey.fighter(number), choice);
-    let state = createMatch({ characters, seed });
+    const fighter = CHARACTER_IDS[Math.floor(random() * CHARACTER_IDS.length)];
+    const { values: choices, seed } = await session.exchange(decisionKey.fighter(number), { fighter, name: '' });
+    let state = createMatch({ characters: choices.map((choice) => choice.fighter), seed });
     while (state.winner === null) {
       const plan = choosePlan(state, seat, opponent.level, random);
       const { values } = await session.exchange(

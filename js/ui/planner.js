@@ -7,7 +7,7 @@ import {
 import { commandName, t } from '../language/index.js';
 import { playSound } from '../sound/player.js';
 import { costLabel, h, icon } from './dom.js';
-import { fighterNames } from './hud.js';
+import { playerLabel } from './hud.js';
 
 /** Icons are painted for the fighter on the left, who faces right. The one on the right gets them mirrored. */
 function commandIcon(command, { potion }, seat) {
@@ -34,9 +34,8 @@ function slotRow(fighter, seat, plan, { onRemove, className = '' } = {}) {
 }
 
 /** Tells what happened in a slot, e.g. "You use Sword: 3 damage. The Zombie uses Claws: miss." */
-export function narrate(slot, state, seat) {
+export function narrate(slot, people) {
   const { story } = t();
-  const people = state.fighters.map(({ character }, who) => ({ you: who === seat, character }));
   const lines = people.filter((_, who) => slot.actions[who].windup).map(story.windup);
   slot.events.forEach((event) => {
     const person = people[event.who];
@@ -50,9 +49,10 @@ export function narrate(slot, state, seat) {
 
 /**
  * The panel below the arena: planning, watching and the result.
+ * @param people    both players: { you, character, name }
  * @param computer  the opponent is the computer
  */
-export function createPlanner({ computer = false } = {}) {
+export function createPlanner({ people, computer = false }) {
   const element = h('div', { class: 'planner' });
   let stopKeys = () => {};
   let status = null;
@@ -144,7 +144,7 @@ export function createPlanner({ computer = false } = {}) {
         render();
       }
 
-      hint.textContent = texts.distance(state.fighters[1 - seat].character, distance);
+      hint.textContent = texts.distance(people[1 - seat], distance);
       clear.addEventListener('click', () => { playSound('drop'); plan = []; render(); });
       render();
       element.className = 'planner planning';
@@ -185,12 +185,11 @@ export function createPlanner({ computer = false } = {}) {
     },
 
     /** Shows both plans while the round is played. */
-    watch(state, plans, seat) {
-      const names = fighterNames(state, seat);
+    watch(state, plans) {
       const story = h('p', { class: 'story', role: 'status' });
       const rows = plans.map((plan, who) => slotRow(state.fighters[who], who, plan, { className: 'playing' }));
       element.className = 'planner watching';
-      element.replaceChildren(...rows.flatMap((row, who) => [h('p', { class: 'owner' }, names[who]), row]), story);
+      element.replaceChildren(...rows.flatMap((row, who) => [h('p', { class: 'owner' }, playerLabel(people[who])), row]), story);
       return (index, text) => {
         story.textContent = text;
         element.querySelectorAll('.slot').forEach((cell) => {

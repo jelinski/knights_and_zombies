@@ -13,7 +13,7 @@ A turn-based pixel art duel, played in the browser against a friend or against t
 ## How to play
 
 1. Open the game and press **Play against the computer**. To play with a friend, press **Open the player 2 window** instead.
-2. Each player chooses a fighter. The choice stays hidden until both have made one. Against the computer, also choose **Easy** or **Normal**.
+2. Each player can enter a name, and chooses a fighter. Without a name, the game shows the fighter instead. The choice stays hidden until both have made one. In the two-window mode, player 2 is always called *other_player*. Against the computer, also choose **Easy** or **Normal**.
 3. Plan five slots and press **Ready**. Click a slot to take a command out again. On a keyboard, use the number keys, Backspace and Enter.
 4. When both are ready, the round plays out. Repeat until somebody drops to 0 HP.
 

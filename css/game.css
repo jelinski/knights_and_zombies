@@ -269,6 +269,42 @@ button[aria-disabled="true"] {
   padding: 1rem;
 }
 
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 2rem;
+}
+
+.player-name {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.player-name span {
+  color: var(--muted);
+}
+
+.player-name input {
+  width: 11rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.45rem 0.7rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 3px solid var(--ink);
+}
+
+.player-name input::placeholder {
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+.player-name input:disabled {
+  opacity: 0.6;
+}
+
 .levels {
   display: flex;
   flex-wrap: wrap;
@@ -436,6 +472,17 @@ button[aria-disabled="true"] {
   font-size: clamp(15px, 2.9cqw, 24px);
   line-height: 1.2;
   text-shadow: 0 2px 0 var(--ink), 0 0 4px var(--ink);
+}
+
+.side {
+  min-width: 0;
+}
+
+.side > strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .side-1 {
@@ -775,6 +822,15 @@ button[aria-disabled="true"] {
 }
 
 @media (max-width: 560px) {
+  .player-name,
+  .levels {
+    flex: 1 0 100%;
+  }
+
+  .player-name input {
+    flex: 1;
+  }
+
   .level {
     flex: 1;
     min-width: 0;

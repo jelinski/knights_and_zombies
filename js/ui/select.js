@@ -2,6 +2,8 @@ import { LEVELS } from '../computer.js';
 import { CHARACTERS, CHARACTER_IDS } from '../engine/characters.js';
 import { fighterPortrait } from '../art/fighters.js';
 import { commandName, t } from '../language/index.js';
+import { MAX_NAME_LENGTH, cleanName } from '../player-name.js';
+import { recall, remember } from '../storage.js';
 import { costLabel, h, icon, show } from './dom.js';
 
 export function commandList(id) {
@@ -30,15 +32,33 @@ function levelPicker(computer) {
   )));
 }
 
+function nameInput(fixedName) {
+  return h('input', {
+    type: 'text',
+    value: fixedName ?? cleanName(recall('name')),
+    disabled: fixedName !== undefined,
+    placeholder: t().select.optional,
+    maxlength: MAX_NAME_LENGTH,
+    autocomplete: 'off',
+    autocapitalize: 'words',
+    spellcheck: 'false',
+    enterkeyhint: 'done',
+    oninput: (event) => remember('name', cleanName(event.target.value)),
+    onkeydown: (event) => { if (event.key === 'Enter') event.target.blur(); },
+  });
+}
+
 /**
- * Lets the player choose a fighter, and how good the computer is.
+ * Lets the player choose a name, a fighter, and how good the computer is.
  * @param computer  if given, the opponent is the computer with these settings
  * @param onLeave   if given, there is a button that calls it to go back to the menu
- * @returns {{choice, peerIsReady}} choice resolves with the id of the fighter
+ * @param fixedName if given, the player has this name and cannot change it
+ * @returns {{choice, peerIsReady}} choice resolves with { fighter, name }
  */
-export function chooseFighter(root, { computer, onLeave }) {
+export function chooseFighter(root, { computer, onLeave, fixedName }) {
   const texts = t().select;
   let chosen = CHARACTER_IDS[0];
+  const name = nameInput(fixedName);
   const status = h('p', { class: 'notice', role: 'status' });
   const detail = h('div', { class: 'detail' });
   const confirm = h('button', { type: 'button', class: 'primary' });
@@ -59,18 +79,18 @@ export function chooseFighter(root, { computer, onLeave }) {
 
   function pick(id) {
     chosen = id;
-    const { name, bio } = t().fighters[id];
     detail.replaceChildren(
-      h('h2', {}, name),
+      h('h2', {}, t().fighters[id].name),
       h('p', { class: 'subtitle' }, texts.about(id)),
-      h('p', {}, bio),
+      h('p', {}, t().fighters[id].bio),
       commandList(id),
     );
     confirm.textContent = texts.confirm(id);
   }
   pick(chosen);
 
-  const section = h('section', { class: 'select' }, h('h1', {}, texts.title), computer ? levelPicker(computer) : null, h('div', { class: 'cards', role: 'radiogroup', 'aria-label': texts.fighters }, cards), detail, h('div', { class: 'confirm' }, status, leave, confirm));
+  const settings = h('div', { class: 'settings' }, h('label', { class: 'player-name' }, h('span', {}, texts.name), name), computer ? levelPicker(computer) : null);
+  const section = h('section', { class: 'select' }, h('h1', {}, texts.title), settings, h('div', { class: 'cards', role: 'radiogroup', 'aria-label': texts.fighters }, cards), detail, h('div', { class: 'confirm' }, status, leave, confirm));
   show(root, section);
 
   return {
@@ -80,7 +100,7 @@ export function chooseFighter(root, { computer, onLeave }) {
         section.querySelectorAll('input').forEach((input) => { input.disabled = true; });
         confirm.disabled = true;
         status.textContent = computer ? texts.preparing : texts.waiting;
-        resolve(chosen);
+        resolve({ fighter: chosen, name: cleanName(name.value) });
       }, { once: true });
     }),
     peerIsReady() {

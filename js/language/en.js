@@ -47,8 +47,11 @@ const potions = {
   stone: { name: 'Stone potion', effect: ({ armor }) => `Hits against you deal ${armor} less damage until the end of the round.` },
 };
 
-/** Who does something: "You use" or "The Orc uses". */
-const does = ({ you, character }, mine, theirs) => (you ? `You ${mine}` : `The ${fighters[character].name} ${theirs}`);
+/** The opponent at the start of a sentence: the name of the player, or else "The Orc". */
+const opponent = ({ name, character }) => name || `The ${fighters[character].name}`;
+
+/** Who does something: "You use", "The Orc uses" or "Anna uses". */
+const does = (who, mine, theirs) => (who.you ? `You ${mine}` : `${opponent(who)} ${theirs}`);
 
 export default {
   name: 'English',
@@ -126,6 +129,8 @@ export default {
 
   select: {
     title: 'Choose your fighter',
+    name: 'Player name',
+    optional: 'optional',
     fighters: 'Fighters',
     difficulty: 'Difficulty',
     levels: { easy: 'Easy', normal: 'Normal' },
@@ -140,7 +145,7 @@ export default {
     fill: (n, computer) => `Fill ${n} slots. ${computer ? 'The computer' : 'Your friend'} cannot see your plan.`,
     suddenDeath: (damage) => `Sudden death: both lose ${damage} HP after this round.`,
     left: (n, max, resource) => `${resource === 'mana' ? 'Mana' : 'Energy'} left: ${n} of ${max}`,
-    distance: (id, n) => (n === 1 ? 'You stand right next to each other.' : `The ${fighters[id].name} is ${tiles(n)} away.`),
+    distance: (who, n) => (n === 1 ? 'You stand right next to each other.' : `${opponent(who)} is ${tiles(n)} away.`),
     slot: (n, name) => `Slot ${n}: ${name}`,
     remove: 'Remove',
     ready: 'Ready',
@@ -155,7 +160,7 @@ export default {
     },
   },
 
-  /** What happens in the arena. `who` is { you, character }. */
+  /** What happens in the arena. `who` is { you, character, name }, and the name can be empty. */
   story: {
     you: (name) => `${name} (you)`,
     round: (n) => `Round ${n}`,
@@ -182,9 +187,9 @@ export default {
     draw: 'Draw',
     drawText: 'You both go down together.',
     win: 'You win!',
-    winText: (mine, theirs, round) => `Your ${fighters[mine].name} beats the ${fighters[theirs].name} in round ${round}.`,
+    winText: (mine, theirs, round) => `Your ${fighters[mine.character].name} beats ${theirs.name || `the ${fighters[theirs.character].name}`} in round ${round}.`,
     lose: 'You lose',
-    loseText: (mine, theirs, round) => `The ${fighters[theirs].name} beats your ${fighters[mine].name} in round ${round}.`,
+    loseText: (mine, theirs, round) => `${opponent(theirs)} beats your ${fighters[mine.character].name} in round ${round}.`,
     again: 'Play again',
   },
 

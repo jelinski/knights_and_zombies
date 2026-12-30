@@ -63,13 +63,16 @@ function playAlone(friendActions) {
   });
 }
 
-/** Keeps a match running over a transport, also when the friend leaves and comes back. */
-function connect(transport, seat, waiting) {
+/**
+ * Keeps a match running over a transport, also when the friend leaves and comes back.
+ * @param options  more options for playMatches()
+ */
+function connect(transport, seat, waiting, options = {}) {
   let session = null;
 
   transport.onOpen = () => {
     session = new Session(transport, seat);
-    playMatches(root, session, seat, { onLeave: leaveRoom }).catch((error) => {
+    playMatches(root, session, seat, { ...options, onLeave: leaveRoom }).catch((error) => {
       if (error instanceof PlayerLeft) {
         showTitle(root, { ...waiting, message: t().menu.friendLeft });
         return;
@@ -137,7 +140,8 @@ function startLocalTest() {
     setSoundMode('off', { keep: false });
     const waiting = { message: t().menu.searching, actions: [menuButton()] };
     showTitle(root, waiting);
-    connect(new BroadcastTransport(room, 1), 1, waiting);
+    // Both windows share the settings of the browser, so player 2 would get the name of player 1.
+    connect(new BroadcastTransport(room, 1), 1, waiting, { fixedName: 'other_player' });
   } else if (room) {
     host(room);
   } else {

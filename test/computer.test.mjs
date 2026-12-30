@@ -162,7 +162,9 @@ describe('computer opponent', () => {
     const { player, computer, stopped } = start();
     const random = randomFrom(8);
     for (let match = 1; match <= 3; match += 1) {
-      const { values: characters, seed } = await player.exchange(decisionKey.fighter(match), 'knight');
+      const { values: choices, seed } = await player.exchange(decisionKey.fighter(match), { fighter: 'knight', name: 'Anna' });
+      const characters = choices.map(({ fighter }) => fighter);
+      assert.equal(choices[1].name, '', 'the computer goes by its fighter');
       assert.ok(CHARACTER_IDS.includes(characters[1]));
       let state = createMatch({ characters, seed });
       while (state.winner === null) {
@@ -179,7 +181,7 @@ describe('computer opponent', () => {
 
   test('locks in its plan before the player has decided', async () => {
     const { player, computer } = start();
-    await player.exchange(decisionKey.fighter(1), 'thief');
+    await player.exchange(decisionKey.fighter(1), { fighter: 'thief', name: '' });
     const key = decisionKey.round(1, 1);
     while (!player.peerIsReady(key)) await new Promise((resolve) => { setTimeout(resolve, 5); });
     // Its choice is fixed and hidden, although the player has not sent anything yet.
@@ -193,7 +195,8 @@ describe('computer opponent', () => {
     /** Plays some rounds, the last one with a plan of its own, and returns both plans of that round. */
     const replay = async (level, rounds, lastPlan) => {
       const { player, computer } = start(level);
-      const { values: characters, seed } = await player.exchange(decisionKey.fighter(1), 'knight');
+      const { values: choices, seed } = await player.exchange(decisionKey.fighter(1), { fighter: 'knight', name: '' });
+      const characters = choices.map(({ fighter }) => fighter);
       let state = createMatch({ characters, seed });
       let plans;
       for (let round = 1; round <= rounds; round += 1) {

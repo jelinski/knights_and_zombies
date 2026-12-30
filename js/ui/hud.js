@@ -4,22 +4,20 @@ import { t } from '../language/index.js';
 import { h, icon } from './dom.js';
 import { auraIcon } from './help.js';
 
-/** Names of both fighters as seen by the player in this seat. */
-export function fighterNames(state, seat) {
-  return state.fighters.map(({ character }, who) => {
-    const { name } = t().fighters[character];
-    return who === seat ? t().story.you(name) : name;
-  });
+/** What a player is called on the screen: their name, or else their fighter. */
+export function playerLabel({ you, character, name }) {
+  const label = name || t().fighters[character].name;
+  return you ? t().story.you(label) : label;
 }
 
 /** Bars and status of both fighters, drawn on top of the arena. */
-export function createHud() {
-  const sides = [0, 1].map((who) => {
+export function createHud(people) {
+  const sides = people.map((person, who) => {
     const fill = h('div', { class: 'fill' });
     const lost = h('div', { class: 'lost' });
     const number = h('span', { class: 'number' });
     const side = {
-      name: h('strong'), fill, lost, number, energy: h('div', { class: 'pips' }), status: h('div', { class: 'status' }),
+      name: h('strong', {}, playerLabel(person)), fill, lost, number, energy: h('div', { class: 'pips' }), status: h('div', { class: 'status' }),
     };
     side.element = h('div', { class: `side side-${who}` }, side.name, h('div', { class: 'bar' }, lost, fill, number), h('div', { class: 'below' }, side.energy, side.status));
     return side;
@@ -53,12 +51,11 @@ export function createHud() {
   return {
     element,
     setFighter,
-    setRound(state, seat) {
+    setRound(state) {
       round.textContent = t().story.round(state.round);
       const current = t().auras[state.aura];
       aura.replaceChildren(...(current ? [icon(auraIcon(state.aura)), current.short] : []));
       aura.title = current ? current.effect(AURAS[state.aura]) : '';
-      fighterNames(state, seat).forEach((name, who) => { sides[who].name.textContent = name; });
       state.fighters.forEach((fighter, who) => setFighter(who, fighter));
     },
   };
