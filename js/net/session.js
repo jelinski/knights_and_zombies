@@ -6,7 +6,8 @@
  * opponent's plan, not even with a modified client. The random numbers used to
  * hide the choices are combined into a seed neither player controls.
  */
-export const PROTOCOL_VERSION = 2;
+/** Goes up whenever the messages or the rules change, because old and new games cannot play together. */
+export const PROTOCOL_VERSION = 4;
 
 /** The message is the name of a text in `errors`, see js/language/. */
 export class SessionError extends Error {}

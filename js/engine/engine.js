@@ -11,7 +11,7 @@
  *   5. pushes and pulls move the targets
  */
 import {
-  AURAS, AURA_IDS, CHARACTERS, POTIONS, POTION_COMMAND, POTION_IDS, getCommand,
+  AURAS, CHARACTERS, EXTRAS_DRAW, POTIONS, POTION_COMMAND, getCommand,
 } from './characters.js';
 import { nextRandom } from './rng.js';
 
@@ -30,32 +30,79 @@ const other = (who) => 1 - who;
 
 /* ------------------------------------------------------------------ match */
 
-export function createMatch({ characters, seed }) {
-  let rng = seed | 0;
-  const roll = (size) => {
-    const result = nextRandom(rng);
-    rng = result.state;
-    return Math.floor(result.value * size);
+/** Picks something from a list with the random numbers of the match. */
+function pick(state, list) {
+  const { state: rng, value } = nextRandom(state.rng);
+  state.rng = rng;
+  return list[Math.floor(value * list.length)];
+}
+
+/**
+ * Every player draws on their own: a potion, an aura or nothing. An aura is gone
+ * after its round. A potion stays until it is drunk or replaced by a new one.
+ */
+function drawExtras(state) {
+  if (!state.extras) return;
+  state.kept = state.fighters.map((fighter) => fighter.potion);
+  state.drew = state.fighters.map(() => pick(state, EXTRAS_DRAW));
+  state.fighters.forEach((fighter, who) => {
+    const drawn = state.drew[who];
+    if (drawn?.kind === 'potion') fighter.potion = drawn.id;
+    fighter.aura = drawn?.kind === 'aura' ? drawn.id : null;
+    const extra = AURAS[fighter.aura]?.energy ?? 0;
+    fighter.maxEnergy = CHARACTERS[fighter.character].energy + extra;
+    fighter.energy += extra;
+  });
+}
+
+/**
+ * @param extras  play with potions and auras
+ *
+ * State fields:
+ *   drew      what each player drew before this round, see EXTRAS_DRAW
+ *   kept      the potion each player still had before that (id or null)
+ *   fighters  character, hp, energy, maxEnergy (in this round), pos, poison
+ *             (ticks left), potion and aura (ids or null)
+ */
+export function createMatch({ characters, seed, extras = true }) {
+  const state = {
+    round: 1, rng: seed | 0, background: null, extras, drew: [null, null], kept: [null, null], winner: null,
   };
   // A fair coin decides whose home arena is used.
-  const background = characters[roll(2)];
-  const fighters = characters.map((id, who) => ({
+  state.background = pick(state, characters);
+  state.fighters = characters.map((id, who) => ({
     character: id,
     hp: CHARACTERS[id].hp,
     energy: CHARACTERS[id].energy,
+    maxEnergy: CHARACTERS[id].energy,
     pos: RULES.start[who],
     poison: 0,
-    potion: POTION_IDS[roll(POTION_IDS.length)],
+    potion: null,
+    aura: null,
   }));
-  return { round: 1, rng, background, aura: null, winner: null, fighters };
+  drawExtras(state);
+  return state;
+}
+
+/** The state of a new round the way it was before the draw, to show the draw on screen. */
+export function beforeDraw(state) {
+  return {
+    ...state,
+    fighters: state.fighters.map((fighter, who) => {
+      const { energy: maxEnergy } = CHARACTERS[fighter.character];
+      return {
+        ...fighter,
+        maxEnergy,
+        energy: fighter.energy - (fighter.maxEnergy - maxEnergy),
+        potion: state.kept[who],
+        aura: null,
+      };
+    }),
+  };
 }
 
 export function maxHp(fighter) {
   return CHARACTERS[fighter.character].hp;
-}
-
-export function maxEnergy(fighter) {
-  return CHARACTERS[fighter.character].energy;
 }
 
 /** HP both fighters lose at the end of the given round. */
@@ -76,7 +123,6 @@ export function availableCommands(fighter) {
  * Returns the slots used and energy left, or the reason why it is not allowed.
  */
 export function inspectPlan(fighter, plan) {
-  const limit = maxEnergy(fighter);
   let { energy } = fighter;
   let slots = 0;
   let potion = Boolean(fighter.potion);
@@ -89,7 +135,7 @@ export function inspectPlan(fighter, plan) {
     }
     if (command.cost > energy) return { ok: false, reason: 'energy', slots, energy };
     if (slots + command.slots > RULES.slots) return { ok: false, reason: 'slots', slots, energy };
-    energy = Math.min(limit, energy - command.cost);
+    energy = Math.min(fighter.maxEnergy, energy - command.cost);
     slots += command.slots;
   }
   return { ok: true, reason: null, slots, energy };
@@ -161,14 +207,14 @@ function moveFighters(fighters, steps) {
   return clash;
 }
 
-function strike(attack, defence, distanceBefore, distance, attackerBuff, defenderBuff, aura) {
+function strike(attack, defence, distanceBefore, distance, attackerBuff, defenderBuff) {
   const reaches = (tiles) => tiles <= attack.range && tiles >= (attack.minRange || 1);
   if (!reaches(distance) && !(attack.quick && reaches(distanceBefore))) return { result: 'miss', damage: 0 };
   if (defence && defence.kind === 'dodge') return { result: 'dodged', damage: 0 };
-  let damage = attack.damage + attackerBuff.damage + ((aura && aura.damage) || 0);
+  let damage = attack.damage + attackerBuff.damage;
   const blocked = Boolean(defence && defence.kind === 'block' && !attack.pierce);
   if (blocked) damage = Math.floor(damage * (1 - defence.reduction));
-  damage = Math.max(0, damage - defenderBuff.armor - ((aura && aura.armor) || 0));
+  damage = Math.max(0, damage - defenderBuff.armor);
   return { result: blocked ? 'blocked' : 'hit', damage };
 }
 
@@ -176,12 +222,12 @@ function strike(attack, defence, distanceBefore, distance, attackerBuff, defende
  * Plays one slot and changes `fighters` and `buffs` in place.
  * `events` may be null when nobody needs to know what happened (balance runs).
  */
-function playSlot(fighters, actions, buffs, aura, events) {
+function playSlot(fighters, actions, buffs, events) {
   const acting = actions.map((action) => (action.acts ? action.command : null));
 
   for (let who = 0; who < 2; who += 1) {
     const { command, first } = actions[who];
-    if (first) fighters[who].energy = Math.min(maxEnergy(fighters[who]), fighters[who].energy - command.cost);
+    if (first) fighters[who].energy = Math.min(fighters[who].maxEnergy, fighters[who].energy - command.cost);
     if (command.kind === 'potion') {
       const potion = drink(fighters[who], buffs[who]);
       if (events) events.push({ type: 'potion', who, potion });
@@ -212,7 +258,7 @@ function playSlot(fighters, actions, buffs, aura, events) {
   for (let who = 0; who < 2; who += 1) {
     if (acting[who] && acting[who].kind === 'attack') {
       strikes[who] = strike(
-        acting[who], acting[other(who)], distanceBefore, distance, buffs[who], buffs[other(who)], aura,
+        acting[who], acting[other(who)], distanceBefore, distance, buffs[who], buffs[other(who)],
       );
     }
   }
@@ -276,14 +322,14 @@ export function resolveRound(state, plans, quiet = false) {
 
   const fighters = state.fighters.map((fighter) => ({ ...fighter }));
   const actions = plans.map((plan, who) => toActions(fighters[who], plan));
-  const buffs = [{ damage: 0, armor: 0 }, { damage: 0, armor: 0 }];
-  const aura = AURAS[state.aura] || null;
+  // Auras work from the start of the round. Potions add to this once they are drunk.
+  const buffs = fighters.map(({ aura }) => ({ damage: AURAS[aura]?.damage ?? 0, armor: AURAS[aura]?.armor ?? 0 }));
   const slots = [];
   let winner = null;
 
   for (let i = 0; i < RULES.slots && winner === null; i += 1) {
     const events = quiet ? null : [];
-    playSlot(fighters, [actions[0][i], actions[1][i]], buffs, aura, events);
+    playSlot(fighters, [actions[0][i], actions[1][i]], buffs, events);
     winner = findWinner(fighters);
     if (!quiet) {
       slots.push({
@@ -306,21 +352,18 @@ export function resolveRound(state, plans, quiet = false) {
 }
 
 function startNextRound(state) {
-  const { state: rng, value } = nextRandom(state.rng);
-  state.rng = rng;
   state.round += 1;
-  state.aura = AURA_IDS[Math.floor(value * AURA_IDS.length)];
-  const bonus = RULES.energyPerRound + (AURAS[state.aura].energy || 0);
   state.fighters.forEach((fighter) => {
-    fighter.energy = Math.min(maxEnergy(fighter), fighter.energy + bonus);
+    fighter.energy = Math.min(CHARACTERS[fighter.character].energy, fighter.energy + RULES.energyPerRound);
   });
+  drawExtras(state);
 }
 
 /** Compact fingerprint of a state, exchanged to notice when two browsers disagree. */
 export function checksum(state) {
   const text = JSON.stringify([
-    state.round, state.rng, state.aura, state.winner,
-    state.fighters.map((f) => [f.character, f.hp, f.energy, f.pos, f.poison, f.potion]),
+    state.round, state.rng, state.winner,
+    state.fighters.map((f) => [f.character, f.hp, f.energy, f.pos, f.poison, f.potion, f.aura]),
   ]);
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i += 1) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);

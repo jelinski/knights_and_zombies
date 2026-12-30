@@ -25,7 +25,9 @@ function sentences(texts) {
   const resources = ['energy', 'mana'];
 
   Object.values(POTIONS).forEach((potion) => add(`potions.${potion.id}`, texts.potions[potion.id].effect(potion)));
-  Object.values(AURAS).forEach((aura) => add(`auras.${aura.id}`, texts.auras[aura.id].effect(aura)));
+  Object.values(AURAS).forEach((aura) => [true, false].forEach((you) => (
+    add(`auras.${aura.id}`, texts.auras[aura.id].effect(aura, { you, character: 'orc', name: '' }))
+  )));
   add('hp', texts.hp(20));
   add('slots', texts.slots(2));
   resources.forEach((resource) => {
@@ -86,7 +88,7 @@ describe('texts', () => {
   });
 
   test('nothing is left untranslated', () => {
-    // This one is the same word in both.
+    // This is the same word in both.
     const same = ['fighters.zombie.name'];
     const polish = sentences(pl);
     sentences(en).forEach(([path, text], i) => {

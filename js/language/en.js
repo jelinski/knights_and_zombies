@@ -72,6 +72,8 @@ export default {
     friendLeft: 'Your friend left the match. Waiting for them to come back…',
   },
 
+  extras: { on: 'Potions and auras: on', off: 'Potions and auras: off' },
+
   sound: { all: 'Sound: on', effects: 'Sound: effects only', off: 'Sound: off' },
 
   errors: {
@@ -89,10 +91,11 @@ export default {
   fighters,
   commands: { forward: 'Forward', back: 'Back', potion: 'Potion' },
   potions,
+  /** `who` has the aura: { you, character, name }. */
   auras: {
-    fury: { name: 'Aura of fury', short: 'fury', effect: ({ damage }) => `All hits deal +${damage} damage.` },
-    stone: { name: 'Aura of stone', short: 'stone', effect: ({ armor }) => `All hits deal ${armor} less damage.` },
-    vigor: { name: 'Aura of vigor', short: 'vigor', effect: ({ energy }) => `Both fighters start with ${energy} extra energy.` },
+    fury: { name: 'Aura of fury', short: 'fury', effect: ({ damage }, who) => `${does(who, 'deal', 'deals')} +${damage} damage per hit.` },
+    stone: { name: 'Aura of stone', short: 'stone', effect: ({ armor }, who) => `${does(who, 'take', 'takes')} ${armor} less damage per hit.` },
+    vigor: { name: 'Aura of vigor', short: 'vigor', effect: ({ energy }, who) => `${does(who, 'get', 'gets')} ${energy} extra energy.` },
   },
 
   hp: (n) => `${n} HP`,
@@ -139,6 +142,12 @@ export default {
     preparing: 'Preparing the arena…',
     waiting: 'Waiting for your friend to choose…',
     friendIsReady: 'Your friend has already chosen.',
+  },
+
+  /** The draw before a round. */
+  drawing: {
+    nothing: 'Nothing',
+    hint: 'A potion, an aura or nothing? Tap the arena to speed it up.',
   },
 
   plan: {
@@ -208,10 +217,13 @@ export default {
       'If both step on the same tile, you bounce off each other.',
       `From round ${suddenDeathRound} on, sudden death hurts both fighters after each round, a bit more every time.`,
     ],
+    drawTitle: 'The draw',
+    draw: 'Before every round, you and your opponent each draw a potion, an aura or nothing.',
     potionsTitle: 'Potions',
-    potions: 'Everybody starts with one random potion. Drinking it takes one slot.',
+    potions: 'Drinking a potion takes one slot. You keep it until you drink it or draw another one.',
     aurasTitle: 'Auras',
-    auras: 'From round 2 on, each round has a random aura that affects both fighters.',
+    auras: 'An aura makes your fighter glow. It works by itself, only for you and only in this round.',
+    extras: 'You can switch off potions and auras on the main menu. In a match with a friend, the setting of player 1 counts.',
     fightersTitle: 'Fighters',
   },
 };

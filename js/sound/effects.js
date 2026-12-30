@@ -33,8 +33,13 @@ const EFFECTS = {
   parry: [0.18, 0.6, (s) => s.thump({ length: 0.12, from: 360, to: 180, volume: 0.6 }).noise({ length: 0.08, from: 900, volume: 0.9, fade: 4 })],
   ward: [0.55, 0.5, (s) => s.ring({ length: 0.5, tones: [880, 1320, 1760, 2640], volume: 0.3, fade: 4, wave: 'triangle', attack: 0.01 }).noise({ length: 0.3, from: 3000, to: 6000, volume: 0.2, fade: 3 })],
 
-  /* potions and poison */
-  poison: [0.22, 0.4, (s) => s.tone({ length: 0.08, from: 280, to: 640, wave: 'sine', fade: 1.5 }).tone({ at: 0.09, length: 0.08, from: 380, to: 900, wave: 'sine', fade: 1.5 })],
+  /* poison hurts too: a dull hit, and then it burns like acid */
+  poison: [0.36, 0.6, (s) => {
+    s.thump({ length: 0.16, from: 300, to: 80, volume: 0.7 }).noise({ length: 0.1, from: 1400, to: 500, volume: 0.9, fade: 4 });
+    [4200, 3300, 3900, 2900, 3400].forEach((from, i) => s.noise({ at: 0.07 + i * 0.05, length: 0.05, from, to: from * 0.6, focus: 1.5, volume: 0.45, fade: 3 }));
+  }],
+
+  /* potions */
   drink: [0.44, 0.45, (s) => [0, 0.14, 0.28].forEach((at, i) => s.tone({ at, length: 0.1, from: 230 + i * 40, to: 430 + i * 50, wave: 'sine', attack: 0.015, fade: 1 }))],
   healing: [0.6, 0.45, (s) => s.melody('C5 E5 G5 C6 . .', { beat: 0.09, wave: 'triangle', fade: 2 })],
   rage: [0.5, 0.6, (s) => s.tone({ length: 0.45, from: 90, to: 230, wave: 'saw', volume: 0.45, vibrato: 0.04, attack: 0.05, release: 0.15 }).noise({ length: 0.45, from: 400, to: 1400, volume: 0.35, attack: 0.1, release: 0.15 })],
@@ -45,6 +50,11 @@ const EFFECTS = {
   win: [1.5, 0.55, (s) => s.melody('G4 C5 E5 G5 . E5 G5 . . . . .', { beat: 0.115, width: 0.25, volume: 0.35, fade: 1 }).melody('E4 G4 C5 E5 . C5 E5 . . . . .', { beat: 0.115, wave: 'triangle', fade: 1 })],
   lose: [1.7, 0.5, (s) => s.melody('E4 . D#4 . D4 . C#4 . . . .', { beat: 0.145, width: 0.25, volume: 0.3, vibrato: 0.012, fade: 1 }).melody('C4 . B3 . A#3 . A3 . . . .', { beat: 0.145, wave: 'triangle', fade: 1 })],
   draw: [1, 0.5, (s) => s.melody('C5 . G4 . C5 . . .', { beat: 0.115, wave: 'triangle', fade: 1.5 }).melody('E4 . E4 . E4 . . .', { beat: 0.115, width: 0.25, volume: 0.2, fade: 1.5 })],
+
+  /* the draw before a round */
+  tick: [0.04, 0.16, (s) => s.tone({ length: 0.03, from: 1250, to: 950, width: 0.25, fade: 3 })],
+  reveal: [0.4, 0.4, (s) => s.melody('E5 B5 E6 . .', { beat: 0.07, wave: 'triangle', fade: 2 })],
+  dud: [0.22, 0.32, (s) => s.tone({ length: 0.2, from: 420, to: 250, wave: 'triangle', fade: 2 })],
 
   /* planning */
   pick: [0.06, 0.3, (s) => s.tone({ length: 0.05, from: 760, to: 900, width: 0.25, fade: 2 })],

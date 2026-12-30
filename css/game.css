@@ -540,9 +540,11 @@ button[aria-disabled="true"] {
 .pips {
   display: flex;
   gap: 2px;
+  min-width: 0;
 }
 
 .pips i {
+  flex: 0 1 0.6em;
   width: 0.6em;
   height: 0.9em;
   background: #2b2438cc;
@@ -567,8 +569,7 @@ button[aria-disabled="true"] {
   align-items: center;
 }
 
-.chip .icon,
-.aura .icon {
+.chip .icon {
   width: 1.8em;
   height: 1.8em;
 }
@@ -579,10 +580,112 @@ button[aria-disabled="true"] {
   align-items: center;
 }
 
-.aura {
+.chip.aura {
+  color: var(--gold);
+}
+
+/* On phones the picture has to do. */
+@container (max-width: 560px) {
+  .aura-name {
+    display: none;
+  }
+}
+
+.aura-effect {
   display: inline-flex;
   align-items: center;
+  gap: 0.3em;
+}
+
+.aura-effect .icon {
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 560px) {
+  .aura-effect {
+    font-size: 0.85em;
+  }
+}
+
+/* The draw before a round. It leaves the bars at the top visible. */
+.draw {
+  --picture: 36px;
+  --picture: clamp(36px, round(down, 13cqw, 18px), 108px);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  align-content: center;
+  padding: 5em 2cqw 0.4em;
+  background: #120d1ccc;
+  font-size: clamp(15px, 2.9cqw, 24px);
+  line-height: 1.1;
+  text-align: center;
+  cursor: pointer;
+}
+
+.draw[hidden] {
+  display: none;
+}
+
+.draw.leaving {
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+
+/* On phones these would cover what was drawn. */
+.draw:not([hidden], .leaving) ~ button {
+  visibility: hidden;
+}
+
+.reel {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.25em;
+}
+
+.reel-title {
+  color: var(--muted);
+}
+
+.window {
+  height: calc(var(--picture) + 14px);
+  padding: 4px;
+  overflow: hidden;
+  background: var(--night);
+  border: 3px solid var(--edge);
+}
+
+.window .icon {
+  display: block;
+  width: var(--picture);
+  height: var(--picture);
+}
+
+.reel.won .window {
+  border-color: var(--gold);
+  background: var(--raised);
+  animation: pop 0.3s;
+}
+
+.reel.empty {
+  opacity: 0.75;
+}
+
+.caption {
+  min-height: 2.2em;
+  color: #fff;
+}
+
+.reel.won .caption {
   color: var(--gold);
+}
+
+@keyframes pop {
+  40% { transform: scale(1.18); }
 }
 
 .help-button,
@@ -600,16 +703,23 @@ button[aria-disabled="true"] {
   left: 6px;
 }
 
-.sound-button {
+.sound-button,
+.extras-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
 }
 
-.sound-button .icon {
+.sound-button .icon,
+.extras-button .icon {
   width: 27px;
   height: 27px;
+}
+
+.extras-button.off .icon {
+  filter: grayscale(1);
+  opacity: 0.6;
 }
 
 .planner {
@@ -925,7 +1035,8 @@ button[aria-disabled="true"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .portrait {
+  .portrait,
+  .reel.won .window {
     animation: none;
   }
 

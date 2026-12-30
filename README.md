@@ -6,7 +6,10 @@ A turn-based pixel art duel, played in the browser against a friend or against t
 
 **[Play it in your browser](https://jelinski.github.io/knights_and_zombies/)**
 
-![The Thief attacks the Knight in the forest](docs/screenshot.png)
+<p>
+  <img src="docs/screenshot.png" width="49%" alt="The Thief, glowing red with the aura of fury, and the Knight hit each other in the forest">
+  <img src="docs/screenshot-cemetery.png" width="49%" alt="The Mage, glowing yellow with the aura of vigor, throws a fireball at the Zombie, glowing blue with the aura of stone">
+</p>
 
 > **Status:** you can play against the computer, or against a friend in two windows of the same browser. Pairing two phones with QR codes over WebRTC is the next step, see [Roadmap](#roadmap).
 
@@ -22,14 +25,15 @@ A turn-based pixel art duel, played in the browser against a friend or against t
 - **Slots.** In each slot potions are drunk first, then both fighters move, then poison hurts, then both strike. Moves and strikes are simultaneous, so stepping back in time makes a sword miss, and both fighters can hit each other.
 - **Arena.** Six tiles. Fighters cannot pass each other, and if both step on the same tile they bounce off.
 - **Energy.** Attacks and blocks cost energy (mana for the Mage). *Forward* gives 1 back and every new round gives 2. There are no cooldowns.
-- **Potions.** Everybody starts with one random potion. Drinking it takes a slot.
+- **The draw.** Before every round, each player draws on their own: a potion, an aura or nothing, each a third of the time. Everything is possible in every round. A button on the main menu switches potions and auras off. In a match with a friend, the setting of player 1 counts.
+- **Potions.** Drinking one takes a slot. You keep a potion until you drink it or draw another one.
   - Healing: restores 3 HP.
   - Rage: your hits deal +2 damage until the end of the round.
   - Stone: hits against you deal 2 less damage until the end of the round.
-- **Auras.** From round 2 on, each round has a random aura that affects both fighters.
-  - Fury: all hits deal +1 damage.
-  - Stone: all hits deal 1 less damage.
-  - Vigor: both start the round with 2 extra energy.
+- **Auras.** An aura makes your fighter glow. It works by itself, only for you and only in this round.
+  - Fury: your hits deal +1 damage.
+  - Stone: hits against you deal 1 less damage.
+  - Vigor: you get 2 extra energy, also above your maximum.
 - **Sudden death.** After round 5 both fighters lose 1 HP, after round 6 they lose 2, and so on. If that takes both down, the one with the higher share of HP left wins.
 - **Home arena.** Each fighter has one. A fair coin decides whose is used.
 
@@ -58,7 +62,7 @@ Everybody can step *Forward* (+1 energy) and *Back* (free). These are the other 
 | | Fireball | 3 | 4 damage, range 2 to 4 |
 | Thief | Daggers | 0 | 2 damage, range 1, cannot be sidestepped |
 | | Leap back | 2 | Jumps back 2 tiles and avoids every attack |
-| | Dash stab | 2 | Dashes up to 2 tiles, then 2 damage, ignores block |
+| | Dash stab | 3 | Dashes up to 2 tiles, then 2 damage, ignores block |
 | Orc | Axe smash | 3 | Takes 2 slots. 5 damage, range 2 |
 | | Kick | 2 | 1 damage, range 1, pushes 1 tile |
 
@@ -127,15 +131,29 @@ That is the *Normal* level. On *Easy* it plays about every second round without 
 
 `npm run balance` lets two computer opponents fight every pairing. Run it after changing a number in `js/engine/characters.js`. They are decent but not brilliant, so real matches have the last word.
 
-Latest result: win rate of the fighter on the left, 1000 matches per pairing, 5.7 rounds on average.
+The fighters should be fair with and without potions and auras. `npm run balance -- 400 plain` leaves them out and plays 400 matches per pairing.
+
+Latest results: win rate of the fighter on the left, 1000 matches per pairing.
+
+With potions and auras, 6.0 rounds on average:
 
 | | Knight | Zombie | Mage | Thief | Orc | Average |
 |---|---|---|---|---|---|---|
-| **Knight** | 51% | 41% | 47% | 52% | 46% | 46% |
-| **Zombie** | 59% | 51% | 46% | 51% | 55% | 53% |
-| **Mage** | 53% | 54% | 51% | 39% | 51% | 49% |
-| **Thief** | 48% | 49% | 61% | 49% | 60% | 55% |
-| **Orc** | 54% | 45% | 49% | 40% | 51% | 47% |
+| **Knight** | 52% | 49% | 55% | 56% | 46% | 52% |
+| **Zombie** | 51% | 50% | 43% | 54% | 50% | 50% |
+| **Mage** | 45% | 57% | 50% | 44% | 51% | 49% |
+| **Thief** | 44% | 46% | 56% | 49% | 50% | 49% |
+| **Orc** | 54% | 50% | 49% | 50% | 51% | 51% |
+
+Without them, 5.8 rounds on average:
+
+| | Knight | Zombie | Mage | Thief | Orc | Average |
+|---|---|---|---|---|---|---|
+| **Knight** | 49% | 41% | 57% | 43% | 52% | 49% |
+| **Zombie** | 59% | 50% | 42% | 52% | 57% | 52% |
+| **Mage** | 43% | 58% | 51% | 42% | 54% | 49% |
+| **Thief** | 57% | 48% | 58% | 50% | 59% | 56% |
+| **Orc** | 48% | 43% | 46% | 41% | 49% | 44% |
 
 ## Vibe coded with Claude Code
 

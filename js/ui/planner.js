@@ -2,11 +2,12 @@ import {
   AURAS, CHARACTERS, POTIONS, getCommand,
 } from '../engine/characters.js';
 import {
-  RULES, availableCommands, inspectPlan, isCompletePlan, maxEnergy, suddenDeathDamage, trimPlan,
+  RULES, availableCommands, inspectPlan, isCompletePlan, suddenDeathDamage, trimPlan,
 } from '../engine/engine.js';
 import { commandName, t } from '../language/index.js';
 import { playSound } from '../sound/player.js';
 import { costLabel, h, icon } from './dom.js';
+import { auraIcon } from './help.js';
 import { playerLabel } from './hud.js';
 
 /** Icons are painted for the fighter on the left, who faces right. The one on the right gets them mirrored. */
@@ -60,12 +61,14 @@ export function createPlanner({ people, computer = false }) {
 
   const heading = (state, energy) => {
     const extra = suddenDeathDamage(state.round);
-    const aura = t().auras[state.aura];
     const { fill, suddenDeath } = t().plan;
+    const auras = state.fighters.map(({ aura }, who) => (
+      aura && h('span', { class: 'aura-effect' }, icon(auraIcon(aura)), t().auras[aura].effect(AURAS[aura], people[who]))
+    )).filter(Boolean);
     return h(
       'p',
       { class: 'briefing' },
-      h('span', {}, aura ? `${aura.name}: ${aura.effect(AURAS[state.aura])}` : fill(RULES.slots, computer)),
+      auras.length ? auras : h('span', {}, fill(RULES.slots, computer)),
       extra ? h('span', { class: 'warning' }, suddenDeath(extra)) : null,
       energy,
     );
@@ -73,6 +76,12 @@ export function createPlanner({ people, computer = false }) {
 
   return {
     element,
+
+    /** Potions and auras are being drawn. */
+    prepare() {
+      element.className = 'planner';
+      element.replaceChildren(h('p', { class: 'story' }, t().drawing.hint));
+    },
 
     /** Lets the player build a plan. Resolves once it is locked in. */
     plan(state, seat) {
@@ -114,7 +123,7 @@ export function createPlanner({ people, computer = false }) {
       function render() {
         track.replaceChildren(slotRow(fighter, seat, plan, { onRemove: locked ? null : remove }));
         const left = inspectPlan(fighter, plan).energy;
-        energy.textContent = texts.left(left, maxEnergy(fighter), resource);
+        energy.textContent = texts.left(left, fighter.maxEnergy, resource);
         buttons.forEach(({ command, button }) => {
           button.setAttribute('aria-disabled', String(locked || !inspectPlan(fighter, [...plan, command.id]).ok));
         });

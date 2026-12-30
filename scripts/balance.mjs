@@ -5,6 +5,7 @@
  *
  *   npm run balance            100 matches per pairing
  *   npm run balance -- 400     more matches, less noise
+ *   npm run balance -- 400 plain   without potions and auras
  *
  * The simulated players think like the computer opponent, see
  * js/engine/strategy.js. They are decent, not brilliant, so treat the output as
@@ -18,7 +19,7 @@ import { DRAW, createMatch, resolveRound } from '../js/engine/engine.js';
 import { nextRandom } from '../js/engine/rng.js';
 import { planRound } from '../js/engine/strategy.js';
 
-function simulatePair(first, second, matches, seed) {
+function simulatePair({ first, second, matches, seed, extras }) {
   let rng = seed;
   const random = () => {
     const result = nextRandom(rng);
@@ -28,7 +29,7 @@ function simulatePair(first, second, matches, seed) {
 
   const report = { first, second, wins: 0, draws: 0, rounds: 0, use: [{}, {}] };
   for (let n = 0; n < matches; n += 1) {
-    let state = createMatch({ characters: [first, second], seed: Math.floor(random() * 2 ** 31) });
+    let state = createMatch({ characters: [first, second], seed: Math.floor(random() * 2 ** 31), extras });
     while (state.winner === null) {
       const chosen = planRound(state, random);
       chosen.forEach((plan, who) => plan.forEach((id) => {
@@ -45,11 +46,12 @@ function simulatePair(first, second, matches, seed) {
 
 async function main() {
   const matches = Number(process.argv[2]) || 100;
+  const extras = process.argv[3] !== 'plain';
   const batch = 20;
   const jobs = [];
   CHARACTER_IDS.forEach((first, i) => CHARACTER_IDS.slice(i).forEach((second) => {
     for (let done = 0; done < matches; done += batch) {
-      jobs.push({ first, second, matches: Math.min(batch, matches - done), seed: jobs.length * 7919 + 1 });
+      jobs.push({ first, second, extras, matches: Math.min(batch, matches - done), seed: jobs.length * 7919 + 1 });
     }
   }));
   const total = jobs.length;
@@ -80,7 +82,7 @@ async function main() {
     }
   }
   const percent = (value) => `${Math.round(value * 100)}%`.padStart(8);
-  console.log(`${matches} matches per pairing, ${(sum('rounds') / (matches * 15)).toFixed(1)} rounds on average,`
+  console.log(`${matches} matches per pairing ${extras ? 'with' : 'without'} potions and auras, ${(sum('rounds') / (matches * 15)).toFixed(1)} rounds on average,`
     + `${percent(sum('draws') / (matches * 15))} draws\n`);
   console.log(`win rate of ↓ vs →${CHARACTER_IDS.map((id) => id.padStart(8)).join('')}   average`);
   for (const a of CHARACTER_IDS) {
@@ -103,7 +105,5 @@ async function main() {
 if (isMainThread) {
   await main();
 } else {
-  parentPort.on('message', ({ first, second, matches, seed }) => {
-    parentPort.postMessage(simulatePair(first, second, matches, seed));
-  });
+  parentPort.on('message', (job) => parentPort.postMessage(simulatePair(job)));
 }

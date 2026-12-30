@@ -12,7 +12,7 @@ const buffList = (buffs, texts, picture) => h('ul', { class: 'commands' }, Objec
   'li',
   {},
   icon(picture(buff.id)),
-  h('div', {}, h('strong', {}, texts[buff.id].name), h('p', {}, texts[buff.id].effect(buff))),
+  h('div', {}, h('strong', {}, texts[buff.id].name), h('p', {}, texts[buff.id].effect(buff, { you: true }))),
 )));
 
 export const auraIcon = (id) => (id === 'stone' ? 'armor' : id);
@@ -29,6 +29,9 @@ export function openHelp() {
     h('ol', {}, items(help.steps(RULES))),
     h('h3', {}, help.tipsTitle),
     h('ul', {}, items(help.tips(RULES))),
+    h('h3', {}, help.drawTitle),
+    h('p', {}, help.draw),
+    h('p', { class: 'small' }, help.extras),
     h('h3', {}, help.potionsTitle),
     h('p', {}, help.potions),
     buffList(POTIONS, potions, (id) => id),

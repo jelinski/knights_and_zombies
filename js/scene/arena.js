@@ -7,6 +7,7 @@ import { POTIONS, getCommand } from '../engine/characters.js';
 import { RULES, maxHp } from '../engine/engine.js';
 import { FLOOR, VIEW, paintBackground } from '../art/backgrounds.js';
 import { FRAME, fighterSheet } from '../art/fighters.js';
+import { glowSheet } from '../art/glow.js';
 import { Pixels } from '../art/pixels.js';
 import { paintText } from '../art/lettering.js';
 import {
@@ -20,7 +21,7 @@ const SLOT_TIME = 1050;
 /** How far a weapon reaches without taking a step. */
 const REACH = 52;
 
-const AURA_COLORS = { fury: 0xff6b4a, stone: 0x9fb4d8, vigor: 0xffd84a };
+const AURA_COLORS = { fury: 0xff5a3c, stone: 0x8fc4ff, vigor: 0xffe04a };
 const POTION_COLORS = { healing: 0xff5a7d, rage: 0xf2832a, stone: 0xb5ada0 };
 
 /** Things floating through the air of each arena. */
@@ -48,6 +49,8 @@ class ArenaScene extends Phaser.Scene {
       .rect(0, 3, 5, 1, '#ffb13a').rect(1, 5, 4, 1, '#f2632a');
     this.textures.addCanvas('fireball', ball.canvas);
     this.fighters = [];
+    /** What shows the aura of each fighter: { glow, sparks }, or null without one. */
+    this.auras = [null, null];
     /** No shaking and flashing for people who asked their device for less motion. */
     this.calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.onReady(this);
@@ -125,7 +128,7 @@ class ArenaScene extends Phaser.Scene {
     this.tweens.killAll();
     this.time.removeAllEvents();
     this.children.removeAll(true);
-    this.auraEmitters = [];
+    this.auras = [null, null];
 
     const background = `background:${state.background}`;
     if (!this.textures.exists(background)) this.textures.addCanvas(background, paintBackground(state.background));
@@ -170,18 +173,49 @@ class ArenaScene extends Phaser.Scene {
 
   update() {
     this.fighters.forEach(({ sprite, shadow }) => { shadow.x = sprite.x; });
+    // The glow copies every move of its fighter.
+    this.auras.forEach((aura, who) => {
+      if (!aura) return;
+      const { sprite } = this.fighters[who];
+      aura.glow.setPosition(sprite.x, sprite.y).setAngle(sprite.angle).setDepth(sprite.depth - 0.5).setFrame(sprite.frame.name);
+    });
     if (this.marker) this.marker.x = Math.round(this.fighters[this.seat].sprite.x);
   }
 
-  setAura(aura) {
-    this.auraEmitters.forEach((emitter) => emitter.destroy());
-    this.auraEmitters = aura ? this.fighters.map(({ sprite }) => {
-      const emitter = this.add.particles(0, 0, 'dot', {
-        tint: AURA_COLORS[aura], x: { min: -16, max: 16 }, y: { min: -8, max: 2 }, speedY: { min: -45, max: -20 }, lifespan: 900, frequency: 90, scale: { start: 1, end: 0.5 }, alpha: { start: 0.9, end: 0 },
-      }).setDepth(4);
-      emitter.startFollow(sprite);
-      return emitter;
-    }) : [];
+  /** Paints the glow of a fighter once and returns the texture key. */
+  prepareGlow(key) {
+    const glowKey = `${key}:glow`;
+    if (!this.textures.exists(glowKey)) {
+      const canvas = glowSheet(this.textures.get(key).getSourceImage(), FRAME.width);
+      const texture = this.textures.addCanvas(glowKey, canvas);
+      for (let i = 0; i * FRAME.width < canvas.width; i += 1) {
+        texture.add(i, 0, i * FRAME.width, 0, FRAME.width, FRAME.height);
+      }
+    }
+    return glowKey;
+  }
+
+  /** Makes a fighter glow in the color of an aura. With null it stops. */
+  setAura(who, id) {
+    const old = this.auras[who];
+    if (old) {
+      this.tweens.killTweensOf(old.glow);
+      old.glow.destroy();
+      old.sparks.destroy();
+    }
+    this.auras[who] = null;
+    if (!id) return;
+
+    const { key, sprite } = this.fighters[who];
+    const tint = AURA_COLORS[id];
+    const glow = this.add.image(sprite.x, sprite.y, this.prepareGlow(key), sprite.frame.name)
+      .setOrigin(sprite.originX, sprite.originY).setFlipX(sprite.flipX).setTint(tint);
+    if (!this.calm) this.tweens.add({ targets: glow, alpha: { from: 1, to: 0.45 }, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const sparks = this.add.particles(0, 0, 'dot', {
+      tint, x: { min: -16, max: 16 }, y: { min: -8, max: 2 }, speedY: { min: -45, max: -20 }, lifespan: 900, frequency: 90, scale: { start: 1, end: 0.5 }, alpha: { start: 0.9, end: 0 },
+    }).setDepth(4);
+    sparks.startFollow(sprite);
+    this.auras[who] = { glow, sparks };
   }
 
   /* ------------------------------------------------------------- acting */
@@ -378,7 +412,7 @@ class ArenaScene extends Phaser.Scene {
   /** The last picture of a match. */
   celebrate(winner) {
     this.marker.setVisible(false);
-    this.setAura(null);
+    this.fighters.forEach((_, who) => this.setAura(who, null));
     if (winner === 0 || winner === 1) this.play(winner, 'win');
   }
 }

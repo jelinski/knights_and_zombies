@@ -91,6 +91,8 @@ export default {
     friendLeft: 'Przeciwnik opuścił walkę. Czekamy, aż wróci…',
   },
 
+  extras: { on: 'Mikstury i aury: włączone', off: 'Mikstury i aury: wyłączone' },
+
   sound: { all: 'Dźwięk: włączony', effects: 'Dźwięk: tylko efekty', off: 'Dźwięk: wyłączony' },
 
   errors: {
@@ -109,9 +111,9 @@ export default {
   commands: { forward: 'Naprzód', back: 'W tył', potion: 'Mikstura' },
   potions,
   auras: {
-    fury: { name: 'Aura furii', short: 'furia', effect: ({ damage }) => `Wszystkie ciosy zadają o ${damages(damage)} więcej.` },
-    stone: { name: 'Aura kamienia', short: 'kamień', effect: ({ armor }) => `Wszystkie ciosy zadają o ${damages(armor)} mniej.` },
-    vigor: { name: 'Aura wigoru', short: 'wigor', effect: ({ energy }) => `Obie postacie dostają na start ${count(energy, 'dodatkowy punkt', 'dodatkowe punkty', 'dodatkowych punktów')} energii.` },
+    fury: { name: 'Aura furii', short: 'furia', effect: ({ damage }, who) => `${does(who, 'Zadajesz', 'zadaje')} każdym ciosem o ${damages(damage)} więcej.` },
+    stone: { name: 'Aura kamienia', short: 'kamień', effect: ({ armor }, who) => `${does(who, 'Otrzymujesz', 'otrzymuje')} od każdego ciosu o ${damages(armor)} mniej.` },
+    vigor: { name: 'Aura wigoru', short: 'wigor', effect: ({ energy }, who) => `${does(who, 'Dostajesz', 'dostaje')} ${count(energy, 'dodatkowy punkt', 'dodatkowe punkty', 'dodatkowych punktów')} energii.` },
   },
 
   hp: (n) => `${n} PŻ`,
@@ -156,6 +158,11 @@ export default {
     preparing: 'Przygotowujemy arenę…',
     waiting: 'Czekamy na wybór przeciwnika…',
     friendIsReady: 'Przeciwnik już wybrał.',
+  },
+
+  drawing: {
+    nothing: 'Nic',
+    hint: 'Mikstura, aura czy nic? Dotknij areny, aby przyspieszyć.',
   },
 
   plan: {
@@ -224,10 +231,13 @@ export default {
       'Jeśli obie postacie wejdą na to samo pole, odbiją się od siebie.',
       `Od rundy ${suddenDeathRound} nagła śmierć rani obie postacie po każdej rundzie, za każdym razem trochę mocniej.`,
     ],
+    drawTitle: 'Losowanie',
+    draw: 'Przed każdą rundą ty i twój przeciwnik losujecie osobno: miksturę, aurę albo nic.',
     potionsTitle: 'Mikstury',
-    potions: 'Każdy zaczyna z jedną losową miksturą. Wypicie jej zajmuje jeden ruch.',
+    potions: 'Wypicie mikstury zajmuje jeden ruch. Masz ją, dopóki jej nie wypijesz albo nie wylosujesz innej.',
     aurasTitle: 'Aury',
-    auras: 'Od rundy 2 w każdej rundzie działa losowa aura, która wpływa na obie postacie.',
+    auras: 'Aura sprawia, że twoja postać świeci. Działa sama, tylko na ciebie i tylko w tej rundzie.',
+    extras: 'Mikstury i aury możesz wyłączyć w menu głównym. W walce ze znajomym liczy się ustawienie gracza 1.',
     fightersTitle: 'Postacie',
   },
 };

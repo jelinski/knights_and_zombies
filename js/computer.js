@@ -43,7 +43,7 @@ export async function playAsComputer(session, seat, opponent, random = Math.rand
   for (let number = 1; ; number += 1) {
     const fighter = CHARACTER_IDS[Math.floor(random() * CHARACTER_IDS.length)];
     const { values: choices, seed } = await session.exchange(decisionKey.fighter(number), { fighter, name: '' });
-    let state = createMatch({ characters: choices.map((choice) => choice.fighter), seed });
+    let state = createMatch({ characters: choices.map((choice) => choice.fighter), seed, extras: choices[0].extras });
     while (state.winner === null) {
       const plan = choosePlan(state, seat, opponent.level, random);
       const { values } = await session.exchange(

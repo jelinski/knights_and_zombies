@@ -1,8 +1,9 @@
 /** Runs matches between the player and an opponent, from choosing fighters to the result. */
 import { CHARACTER_IDS } from './engine/characters.js';
 import {
-  DRAW, checksum, createMatch, isCompletePlan, resolveRound,
+  DRAW, beforeDraw, checksum, createMatch, isCompletePlan, resolveRound,
 } from './engine/engine.js';
+import { extrasEnabled } from './extras.js';
 import { t } from './language/index.js';
 import { SessionError, decisionKey } from './net/session.js';
 import { cleanName } from './player-name.js';
@@ -10,6 +11,7 @@ import {
   playMusic, playSound, setIntensity, stopMusic,
 } from './sound/player.js';
 import { h, show } from './ui/dom.js';
+import { createDraw } from './ui/draw.js';
 import { createHud } from './ui/hud.js';
 import { createPlanner, narrate } from './ui/planner.js';
 import { chooseFighter } from './ui/select.js';
@@ -50,7 +52,7 @@ async function playMatch(root, session, seat, number, { computer, onLeave, fixed
   };
   watchPeer(pickKey, select);
   const choice = await orLeave(select.choice);
-  const { values: choices, seed } = await session.exchange(pickKey, choice);
+  const { values: choices, seed } = await session.exchange(pickKey, { ...choice, extras: extrasEnabled() });
   const characters = choices.map((value) => value?.fighter);
   if (!characters.every((id) => CHARACTER_IDS.includes(id))) throw new SessionError('fighter');
   /** Both players, the way the texts need them. */
@@ -59,22 +61,37 @@ async function playMatch(root, session, seat, number, { computer, onLeave, fixed
   const arena = await orLeave(loadArena());
   const hud = createHud(people);
   const planner = createPlanner({ people, computer });
-  session.ended.catch(() => planner.stop());
+  const draw = createDraw(people);
+  session.ended.catch(() => {
+    planner.stop();
+    draw.cancel();
+  });
   show(root, h(
     'section',
     { class: 'fight' },
-    h('div', { class: 'view' }, stage, hud.element, soundButton(), h('button', { type: 'button', class: 'help-button', 'aria-label': t().menu.howToPlay, title: t().menu.howToPlay, onclick: openHelp }, '?')),
+    h('div', { class: 'view' }, stage, draw.element, hud.element, soundButton(), h('button', { type: 'button', class: 'help-button', 'aria-label': t().menu.howToPlay, title: t().menu.howToPlay, onclick: openHelp }, '?')),
     planner.element,
   ));
 
-  let state = createMatch({ characters, seed });
+  // Both have to play by the same rules, so player 1 decides about potions and auras.
+  let state = createMatch({ characters, seed, extras: choices[0].extras });
   arena.show(state, seat);
   playMusic(state.background);
 
   while (state.winner === null) {
     const key = decisionKey.round(number, state.round);
-    hud.setRound(state);
-    arena.setAura(state.aura);
+    // What is drawn appears on a fighter and its bars once the reel stops.
+    const shown = beforeDraw(state);
+    hud.setRound(shown);
+    shown.fighters.forEach((_, who) => arena.setAura(who, null));
+    if (state.extras) {
+      planner.prepare();
+      await orLeave(draw.show(state.drew, (who) => {
+        hud.setFighter(who, state.fighters[who]);
+        arena.setAura(who, state.fighters[who].aura);
+      }));
+    }
+
     const planning = planner.plan(state, seat);
     watchPeer(key, planner);
     const plan = await orLeave(planning);
@@ -99,8 +116,8 @@ async function playMatch(root, session, seat, number, { computer, onLeave, fixed
     }));
     if (result.suddenDeath) {
       highlight(result.slots.length, `${t().story.suddenDeath(result.suddenDeath)}.`);
-      // The next state already contains fresh energy, which belongs to the next round.
-      const hurt = state.fighters.map((fighter, who) => ({ ...fighter, energy: result.slots.at(-1).fighters[who].energy }));
+      // The next state already contains fresh energy and potions, which belong to the next round.
+      const hurt = result.slots.at(-1).fighters.map((fighter, who) => ({ ...fighter, hp: state.fighters[who].hp }));
       await orLeave(arena.suddenDeath(result.suddenDeath, hurt, hud.setFighter));
     }
     setIntensity(false);

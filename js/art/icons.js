@@ -85,6 +85,7 @@ const PAINTERS = {
   stone: (p) => { flask(p, '#8d8578', '#c9c1b2'); p.map(STONE_SHIELD, { o: '#17121f', R: '#fbf8f0', L: '#a8a196', D: '#7a7368' }, 5, 5); },
   poison: (p) => p.ellipse(7.5, 9, 5, 5, '#8fd14a').rect(7, 1, 2, 4, '#8fd14a').rect(6, 3, 4, 3, '#8fd14a').rect(5, 8, 2, 3, '#20301a').rect(9, 8, 2, 3, '#20301a').rect(7, 12, 2, 1, '#20301a'),
   fury: (p) => { blade(p, 3, 13, -45, 14); p.rect(1, 2, 2, 5, '#ff6b4a').rect(0, 3, 4, 2, '#ff6b4a'); },
+  nothing: (p) => p.fill(2, 2, 12, 12, (x, y) => (Math.abs(Math.hypot(x - 5.5, y - 5.5) - 4.8) < 1 || (Math.abs(x + y - 11) < 1 && Math.hypot(x - 5.5, y - 5.5) < 5) ? '#8a7fa3' : null)),
   soundAll: (p) => speaker(p).rect(11, 2, 1, 9, '#ffd84a').rect(11, 2, 4, 2, '#ffd84a').rect(14, 2, 1, 7, '#ffd84a').ellipse(10, 11, 1, 1, '#ffd84a').ellipse(13, 9, 1, 1, '#ffd84a'),
   soundEffects: (p) => speaker(p).fill(8, 1, 7, 14, (x, y) => (Math.abs(Math.hypot(x + 2, y - 6.5) - 4) < 0.6 || Math.abs(Math.hypot(x + 2, y - 6.5) - 7) < 0.6) && Math.abs(y - 6.5) < x + 2 ? '#6fe3ff' : null),
   soundOff: (p) => speaker(p).line(10, 5, 14, 10, 2, '#ff6b5a').line(14, 5, 10, 10, 2, '#ff6b5a'),

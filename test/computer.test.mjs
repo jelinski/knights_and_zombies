@@ -81,7 +81,7 @@ describe('strategy', () => {
     assert.deepEqual(state, copy);
   });
 
-  test('does not know which aura comes next', () => {
+  test('does not know what will be drawn next', () => {
     for (let seed = 0; seed < 20; seed += 1) {
       const state = createMatch({ characters: ['mage', 'orc'], seed });
       const plansWith = (rng) => planRound({ ...state, rng }, randomFrom(seed));
@@ -92,6 +92,7 @@ describe('strategy', () => {
   test('takes a sure win', () => {
     // The orc cannot block or dodge, and the daggers hit even if he steps back.
     const state = createMatch({ characters: ['thief', 'orc'], seed: 2 });
+    state.fighters.forEach((fighter) => { fighter.aura = null; });
     state.fighters[0].pos = 4;
     state.fighters[1].pos = 5;
     state.fighters[1].hp = 2;
@@ -162,11 +163,13 @@ describe('computer opponent', () => {
     const { player, computer, stopped } = start();
     const random = randomFrom(8);
     for (let match = 1; match <= 3; match += 1) {
-      const { values: choices, seed } = await player.exchange(decisionKey.fighter(match), { fighter: 'knight', name: 'Anna' });
+      // The player can switch potions and auras off between matches, and the computer has to go along.
+      const extras = match !== 2;
+      const { values: choices, seed } = await player.exchange(decisionKey.fighter(match), { fighter: 'knight', name: 'Anna', extras });
       const characters = choices.map(({ fighter }) => fighter);
       assert.equal(choices[1].name, '', 'the computer goes by its fighter');
       assert.ok(CHARACTER_IDS.includes(characters[1]));
-      let state = createMatch({ characters, seed });
+      let state = createMatch({ characters, seed, extras });
       while (state.winner === null) {
         const [plan] = planRound(state, random);
         const { values } = await player.exchange(decisionKey.round(match, state.round), { plan, check: checksum(state) });

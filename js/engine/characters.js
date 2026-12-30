@@ -78,7 +78,7 @@ export const CHARACTERS = {
       back,
       { id: 'attack', kind: 'attack', icon: 'dagger', cost: 0, slots: 1, range: 1, damage: 2, quick: true },
       { id: 'dodge', kind: 'dodge', icon: 'dodge', cost: 2, slots: 1, step: -2 },
-      { id: 'special', kind: 'attack', icon: 'dash', cost: 2, slots: 1, step: 2, range: 1, damage: 2, pierce: true },
+      { id: 'special', kind: 'attack', icon: 'dash', cost: 3, slots: 1, step: 2, range: 1, damage: 2, pierce: true },
     ],
   },
   orc: {
@@ -103,15 +103,21 @@ export const POTIONS = {
   stone: { id: 'stone', armor: 2 },
 };
 
-export const POTION_IDS = Object.keys(POTIONS);
-
 export const AURAS = {
   fury: { id: 'fury', damage: 1 },
   stone: { id: 'stone', armor: 1 },
   vigor: { id: 'vigor', energy: 2 },
 };
 
-export const AURA_IDS = Object.keys(AURAS);
+/**
+ * What each player can draw before a round, every entry equally likely. A third
+ * are potions, a third are auras and a third are `null`, which is nothing.
+ */
+export const EXTRAS_DRAW = [
+  ...Object.keys(POTIONS).map((id) => ({ kind: 'potion', id })),
+  ...Object.keys(AURAS).map((id) => ({ kind: 'aura', id })),
+  null, null, null,
+];
 
 export function getCommand(characterId, commandId) {
   if (commandId === POTION_COMMAND.id) return POTION_COMMAND;

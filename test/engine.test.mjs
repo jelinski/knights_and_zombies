@@ -1,8 +1,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHARACTERS, CHARACTER_IDS } from '../js/engine/characters.js';
+import { AURAS, CHARACTERS, CHARACTER_IDS, EXTRAS_DRAW } from '../js/engine/characters.js';
 import {
-  DRAW, RULES, availableCommands, checksum, createMatch, inspectPlan, isCompletePlan, resolveRound,
+  DRAW, RULES, availableCommands, beforeDraw, checksum, createMatch, inspectPlan, isCompletePlan, resolveRound,
   suddenDeathDamage, trimPlan,
 } from '../js/engine/engine.js';
 
@@ -11,6 +11,11 @@ const WAIT = ['back', 'back', 'back', 'back', 'back'];
 /** A match with hand-picked positions and values, so every test controls its own situation. */
 function setup(first, second, { pos = [2, 3], fighters = [{}, {}], ...rest } = {}) {
   const state = createMatch({ characters: [first, second], seed: 1 });
+  // What was drawn is up to the test as well.
+  state.fighters.forEach((fighter) => {
+    const { energy } = CHARACTERS[fighter.character];
+    Object.assign(fighter, { potion: 'healing', aura: null, energy, maxEnergy: energy });
+  });
   return {
     ...state,
     ...rest,
@@ -25,12 +30,11 @@ const strikes = (slot) => slot.events.filter((event) => event.type === 'strike')
 const plan = (...ids) => [...ids, ...WAIT].slice(0, 5);
 
 describe('match setup', () => {
-  test('fighters start at full strength on their own side with a potion each', () => {
+  test('fighters start at full strength on their own side', () => {
     const state = createMatch({ characters: ['knight', 'orc'], seed: 7 });
     assert.deepEqual(state.fighters.map((f) => f.pos), RULES.start);
     assert.deepEqual(state.fighters.map((f) => f.hp), [hp('knight'), hp('orc')]);
-    assert.ok(state.fighters.every((f) => f.potion));
-    assert.equal(state.aura, null);
+    assert.ok(state.fighters.every((f) => f.energy === f.maxEnergy));
   });
 
   test('the same seed always gives the same match', () => {
@@ -266,7 +270,7 @@ describe('potions and auras', () => {
   test('healing restores HP but never above the maximum', () => {
     const hurt = resolveRound(setup('knight', 'orc', { pos: [0, 5], ...withPotion('healing', { hp: 10 }) }), [plan('potion'), WAIT]);
     assert.equal(hurt.state.fighters[0].hp, 13);
-    assert.equal(hurt.state.fighters[0].potion, null);
+    assert.equal(hurt.slots[0].fighters[0].potion, null, 'the bottle is empty');
     const full = resolveRound(setup('knight', 'orc', { pos: [0, 5], ...withPotion('healing') }), [plan('potion'), WAIT]);
     assert.equal(full.state.fighters[0].hp, hp('knight'));
   });
@@ -275,7 +279,9 @@ describe('potions and auras', () => {
     const state = setup('thief', 'orc', { pos: [4, 5], ...withPotion('rage') });
     const first = resolveRound(state, [['attack', 'potion', 'attack', 'back', 'back'], WAIT]);
     assert.deepEqual(first.slots.map((s) => s.fighters[1].hp).slice(0, 3), [18, 18, 14]);
-    const second = resolveRound({ ...first.state, aura: null }, [plan('forward', 'forward', 'attack'), WAIT]);
+    first.state.fighters[0].aura = null;
+    first.state.fighters[1].aura = null;
+    const second = resolveRound(first.state, [plan('forward', 'forward', 'attack'), WAIT]);
     assert.equal(second.slots[2].fighters[1].hp, 12);
   });
 
@@ -285,25 +291,157 @@ describe('potions and auras', () => {
     assert.equal(slots[1].fighters[0].hp, hp('knight') - 3);
   });
 
-  test('the aura changes hits of both fighters', () => {
-    const lost = (aura) => resolveRound(setup('knight', 'knight', { aura }), [plan('attack'), plan('attack')])
+  test('an aura helps only the fighter who has it', () => {
+    /** HP both lose when they hit each other. */
+    const lost = (...auras) => resolveRound(setup('knight', 'knight', { fighters: auras.map((aura) => ({ aura })) }), [plan('attack'), plan('attack')])
       .slots[0].fighters.map((f) => hp('knight') - f.hp);
-    assert.deepEqual(lost(null), [3, 3]);
-    assert.deepEqual(lost('fury'), [4, 4]);
-    assert.deepEqual(lost('stone'), [2, 2]);
+    assert.deepEqual(lost(null, null), [3, 3]);
+    assert.deepEqual(lost('fury', null), [3, 4]);
+    assert.deepEqual(lost(null, 'fury'), [4, 3]);
+    assert.deepEqual(lost('stone', null), [2, 3]);
+    assert.deepEqual(lost('fury', 'stone'), [3, 3]);
   });
 
-  test('a new aura shows up every round and energy comes back', () => {
-    const seen = new Set();
+  test('an aura and a potion add up', () => {
+    const state = setup('thief', 'orc', { pos: [4, 5], fighters: [{ potion: 'rage', aura: 'fury' }, {}] });
+    const { slots } = resolveRound(state, [['attack', 'potion', 'attack', 'back', 'back'], WAIT]);
+    assert.deepEqual(slots.map((s) => s.fighters[1].hp).slice(0, 3), [17, 17, 12]);
+  });
+
+  test('an aura is gone after its round', () => {
+    for (let seed = 0; seed < 200; seed += 1) {
+      const before = setup('knight', 'orc', { rng: seed, fighters: [{ aura: 'fury' }, { aura: 'stone' }] });
+      const { state } = resolveRound(before, [WAIT, WAIT]);
+      state.fighters.forEach(({ aura }, who) => {
+        assert.equal(aura, state.drew[who]?.kind === 'aura' ? state.drew[who].id : null);
+      });
+    }
+  });
+
+  test('energy comes back every round', () => {
     for (let seed = 0; seed < 40; seed += 1) {
       const start = createMatch({ characters: ['knight', 'zombie'], seed });
       start.fighters.forEach((f) => { f.energy = 0; });
       const { state } = resolveRound(start, [WAIT, WAIT]);
-      seen.add(state.aura);
       assert.equal(state.round, 2);
-      assert.equal(state.fighters[0].energy, state.aura === 'vigor' ? 4 : 2);
+      state.fighters.forEach(({ energy, aura }) => assert.equal(energy, 2 + (aura === 'vigor' ? AURAS.vigor.energy : 0)));
     }
-    assert.deepEqual([...seen].sort(), ['fury', 'stone', 'vigor']);
+  });
+
+  test('vigor goes above the maximum, but only for its round and its fighter', () => {
+    const state = [...Array(500).keys()].map((seed) => createMatch({ characters: ['mage', 'knight'], seed }))
+      .find(({ fighters: [mage, knight] }) => mage.aura === 'vigor' && knight.aura !== 'vigor');
+    const normal = CHARACTERS.mage.energy;
+    const boosted = normal + AURAS.vigor.energy;
+    assert.deepEqual(state.fighters.map((f) => [f.energy, f.maxEnergy]), [[boosted, boosted], [normal, normal]]);
+    assert.equal(inspectPlan(state.fighters[0], ['back', 'forward']).energy, boosted, 'moving does not waste it');
+    assert.equal(isCompletePlan(state.fighters[0], ['special', 'special', 'back', 'back', 'back']), true);
+    resolveRound(state, [WAIT, WAIT]).state.fighters.forEach((f) => {
+      const most = f.aura === 'vigor' ? boosted : normal;
+      assert.deepEqual([f.energy, f.maxEnergy], [most, most]);
+    });
+  });
+});
+
+describe('the draw before a round', () => {
+  const rounds = (check) => {
+    for (let seed = 0; seed < 1500; seed += 1) {
+      let state = createMatch({ characters: ['knight', 'zombie'], seed });
+      check(state, null);
+      for (let round = 2; round <= 4; round += 1) {
+        const before = state;
+        // Player 1 drinks whatever there is, player 2 never does.
+        state = resolveRound(before, [plan(...(before.fighters[0].potion ? ['potion'] : [])), WAIT]).state;
+        check(state, before);
+      }
+    }
+  };
+  const label = (drawn) => (drawn ? `${drawn.kind} ${drawn.id}` : 'nothing');
+
+  test('everybody can draw everything in every round, also nothing', () => {
+    const counts = {};
+    let total = 0;
+    rounds(({ round, drew }) => {
+      total += 1;
+      drew.forEach((drawn, who) => {
+        const key = `player ${who + 1}, round ${round}`;
+        counts[key] ??= {};
+        counts[key][label(drawn)] = (counts[key][label(drawn)] || 0) + 1;
+      });
+    });
+    assert.equal(Object.keys(counts).length, 8);
+    assert.deepEqual([...new Set(EXTRAS_DRAW.map((entry) => entry?.kind))], ['potion', 'aura', undefined]);
+    Object.entries(counts).forEach(([key, seen]) => new Set(EXTRAS_DRAW.map(label)).forEach((what) => {
+      const expected = EXTRAS_DRAW.filter((entry) => label(entry) === what).length / EXTRAS_DRAW.length;
+      assert.ok(Math.abs(seen[what] / (total / 4) - expected) < 0.04, `${key}: ${what} ${seen[what]} of ${total / 4}`);
+    }));
+  });
+
+  test('the players draw independently of each other', () => {
+    const pairs = {};
+    let total = 0;
+    rounds(({ drew }) => {
+      total += 1;
+      const pair = drew.map((drawn) => drawn?.kind ?? 'nothing').join(' and ');
+      pairs[pair] = (pairs[pair] || 0) + 1;
+    });
+    const share = (kind) => EXTRAS_DRAW.filter((entry) => (entry?.kind ?? 'nothing') === kind).length / EXTRAS_DRAW.length;
+    ['potion', 'aura', 'nothing'].forEach((mine) => ['potion', 'aura', 'nothing'].forEach((theirs) => {
+      const seen = pairs[`${mine} and ${theirs}`] / total;
+      assert.ok(Math.abs(seen - share(mine) * share(theirs)) < 0.03, `${mine} and ${theirs}: ${seen}`);
+    }));
+  });
+
+  test('can be switched off, for a match without potions and auras', () => {
+    for (let seed = 0; seed < 100; seed += 1) {
+      let state = createMatch({ characters: ['thief', 'orc'], seed, extras: false });
+      while (state.winner === null) {
+        assert.deepEqual(state.drew, [null, null]);
+        assert.deepEqual(beforeDraw(state), state);
+        state.fighters.forEach((fighter) => {
+          assert.equal(fighter.potion, null);
+          assert.equal(fighter.aura, null);
+          assert.equal(fighter.maxEnergy, CHARACTERS[fighter.character].energy);
+          assert.ok(!availableCommands(fighter).some(({ kind }) => kind === 'potion'));
+        });
+        state = resolveRound(state, [WAIT, WAIT]).state;
+      }
+    }
+  });
+
+  test('a potion stays until it is drunk or replaced by another one', () => {
+    let replaced = 0;
+    rounds((state, before) => {
+      if (!before) return;
+      assert.deepEqual(state.kept, [null, before.fighters[1].potion], 'player 1 has just drunk it');
+      state.fighters.forEach(({ potion }, who) => {
+        assert.equal(potion, state.drew[who]?.kind === 'potion' ? state.drew[who].id : state.kept[who]);
+      });
+      if (state.kept[1] && state.kept[1] !== state.fighters[1].potion) replaced += 1;
+    });
+    assert.ok(replaced > 100);
+  });
+
+  test('having a potion does not change what anybody draws', () => {
+    const outcome = (potion) => {
+      const state = setup('knight', 'zombie', { rng: 5, fighters: [{}, { potion }] });
+      const next = resolveRound(state, [plan('potion'), WAIT]).state;
+      return [next.drew, next.rng];
+    };
+    assert.deepEqual(outcome('rage'), outcome(null));
+  });
+
+  test('the state before the draw hides everything new and nothing else', () => {
+    rounds((state, before) => {
+      beforeDraw(state).fighters.forEach((fighter, who) => {
+        const now = state.fighters[who];
+        const energy = CHARACTERS[fighter.character].energy;
+        assert.deepEqual(fighter, {
+          ...now, aura: null, potion: state.kept[who], maxEnergy: energy, energy: now.energy - (now.aura === 'vigor' ? AURAS.vigor.energy : 0),
+        });
+        if (!before) assert.equal(fighter.potion, null);
+      });
+    });
   });
 });
 
@@ -375,7 +513,7 @@ describe('determinism', () => {
             assert.equal(checksum(resolveRound(state, plans).state), checksum(result.state));
             for (const { fighters } of result.slots) {
               assert.ok(fighters[0].pos >= 0 && fighters[0].pos < fighters[1].pos && fighters[1].pos < RULES.tiles);
-              fighters.forEach((f) => assert.ok(f.energy >= 0 && f.energy <= CHARACTERS[f.character].energy));
+              fighters.forEach((f) => assert.ok(f.energy >= 0 && f.energy <= f.maxEnergy));
             }
             state = result.state;
           }

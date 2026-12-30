@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHARACTERS, CHARACTER_IDS, POTION_IDS } from '../js/engine/characters.js';
+import { CHARACTERS, CHARACTER_IDS, POTIONS } from '../js/engine/characters.js';
 import { blockSound, hitSound, moveSound, swingSound } from '../js/sound/cues.js';
 import { EFFECT_NAMES, renderEffect } from '../js/sound/effects.js';
 import { THEMES, chordNotes, renderTheme } from '../js/sound/music.js';
@@ -53,7 +53,7 @@ describe('sound effects', () => {
   });
 
   test('exist for everything that happens in the arena', () => {
-    const used = ['bump', 'windup', 'poison', 'drink', 'fall', 'bell', 'win', 'lose', 'draw', 'pick', 'drop', 'refuse', 'ready', ...POTION_IDS];
+    const used = ['bump', 'windup', 'poison', 'drink', 'fall', 'bell', 'win', 'lose', 'draw', 'pick', 'drop', 'refuse', 'ready', 'tick', 'reveal', 'dud', ...Object.keys(POTIONS)];
     for (const id of CHARACTER_IDS) {
       for (const command of CHARACTERS[id].commands) {
         if (command.kind === 'attack') used.push(swingSound(command), hitSound(command));

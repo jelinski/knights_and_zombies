@@ -11,21 +11,26 @@
  * It looks one round ahead and only at what both players can see. It never gets
  * to know the plan of the opponent.
  */
-import { getCommand } from './characters.js';
+import { CHARACTERS, EXTRAS_DRAW, getCommand } from './characters.js';
 import {
   DRAW, RULES, availableCommands, inspectPlan, maxHp, resolveRound, suddenDeathDamage,
 } from './engine.js';
 
 const SOLVER_STEPS = 60;
+const POTION_WORTH = 0.08;
+const POTION_CHANCE = EXTRAS_DRAW.filter((entry) => entry?.kind === 'potion').length / EXTRAS_DRAW.length;
 
 /** How good a state is for the first player. The second one wants the opposite. */
 function score(state) {
   if (state.winner === DRAW) return 0;
   if (state.winner !== null) return state.winner === 0 ? 1.5 : -1.5;
   const soon = suddenDeathDamage(state.round);
-  const worth = state.fighters.map((f) => (
-    (f.hp - f.poison * 0.8 - soon) / maxHp(f) + f.energy * 0.015 + (f.potion ? 0.08 : 0)
-  ));
+  const worth = state.fighters.map((f, who) => {
+    // What comes out of the next draw is only luck, so a potion counts with its odds and an aura not at all.
+    const potion = state.kept[who] ? 1 : POTION_CHANCE;
+    const energy = f.energy - (f.maxEnergy - CHARACTERS[f.character].energy);
+    return (f.hp - f.poison * 0.8 - soon) / maxHp(f) + energy * 0.015 + potion * POTION_WORTH;
+  });
   return worth[0] - worth[1];
 }
 
@@ -74,7 +79,7 @@ function solve(matrix) {
  * @returns two plans in seat order, each chosen without knowing the other
  */
 export function planRound(state, random, { plans: size = 14, generations = 3 } = {}) {
-  // The random numbers of the match would give away the next aura, so it has to imagine its own.
+  // The random numbers of the match would give away the next draw, so it has to imagine its own.
   const imagined = { ...state, rng: Math.floor(random() * 2 ** 32) };
   const ids = state.fighters.map((fighter) => availableCommands(fighter).map((command) => command.id));
   const pickFrom = (list) => list[Math.floor(random() * list.length)];
