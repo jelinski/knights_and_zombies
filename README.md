@@ -2,6 +2,8 @@
 
 A turn-based pixel art duel, played in the browser against a friend or against the computer. Both players secretly plan five moves, then watch the plans collide.
 
+**[Play it in your browser](https://jelinski.github.io/knights_and_zombies/)**
+
 ![The Thief attacks the Knight in the forest](docs/screenshot.png)
 
 > **Status:** you can play against the computer, or against a friend in two windows of the same browser. Pairing two phones with QR codes over WebRTC is the next step, see [Roadmap](#roadmap).
@@ -72,7 +74,11 @@ npm run balance    # simulated matches, see below
 npm run build      # static files in dist/
 ```
 
-The content of `dist/` can be hosted anywhere, including a subfolder such as GitHub Pages uses. The game needs `https://` or `localhost`.
+### Publishing
+
+Every push to `main` publishes the game on GitHub Pages. The workflow in [`.github/workflows/static.yml`](.github/workflows/static.yml) builds it and uploads the `dist/` folder.
+
+The content of `dist/` also works on any other web host, in a subfolder too. The game needs `https://` or `localhost`.
 
 ### Project structure
 
@@ -116,7 +122,6 @@ Latest result: win rate of the fighter on the left, 1000 matches per pairing, 5.
 ## Roadmap
 
 - Replace the player 2 window with a WebRTC connection between two devices, paired by scanning QR codes. This only needs a new transport next to `js/net/broadcast-transport.js`.
-- Publish the game on GitHub Pages.
 
 ## License
 
