@@ -9,14 +9,20 @@ import { playSound } from '../sound/player.js';
 import { costLabel, h, icon } from './dom.js';
 import { fighterNames } from './hud.js';
 
+/** Icons are painted for the fighter on the left, who faces right. The one on the right gets them mirrored. */
+function commandIcon(command, { potion }, seat) {
+  if (command.kind === 'potion') return icon(potion);
+  return icon(command.icon, seat === 1 ? 'icon mirrored' : 'icon');
+}
+
 /** One row of slots. Commands that take two slots are drawn twice as wide. */
-function slotRow({ character, potion }, plan, { onRemove, className = '' } = {}) {
+function slotRow(fighter, seat, plan, { onRemove, className = '' } = {}) {
   const cells = [];
   let used = 0;
   plan.forEach((id, index) => {
-    const command = getCommand(character, id);
-    const name = commandName(character, id);
-    const content = [icon(command.kind === 'potion' ? potion : command.icon), h('span', {}, name)];
+    const command = getCommand(fighter.character, id);
+    const name = commandName(fighter.character, id);
+    const content = [commandIcon(command, fighter, seat), h('span', {}, name)];
     const style = `grid-column: span ${command.slots}`;
     cells.push(onRemove
       ? h('button', { type: 'button', class: 'slot filled', style, 'aria-label': `${t().plan.slot(used + 1, name)}. ${t().plan.remove}`, title: t().plan.remove, onclick: () => onRemove(index) }, ...content)
@@ -94,7 +100,7 @@ export function createPlanner({ computer = false } = {}) {
         const button = h(
           'button',
           { type: 'button', class: 'command', title: describe(command) },
-          icon(command.kind === 'potion' ? fighter.potion : command.icon),
+          commandIcon(command, fighter, seat),
           h('span', { class: 'name' }, commandName(fighter.character, command.id)),
           h('span', { class: 'cost' }, costLabel(command), command.slots > 1 ? `, ${t().slots(command.slots)}` : ''),
           h('kbd', { 'aria-hidden': 'true' }, String(index + 1)),
@@ -106,7 +112,7 @@ export function createPlanner({ computer = false } = {}) {
       });
 
       function render() {
-        track.replaceChildren(slotRow(fighter, plan, { onRemove: locked ? null : remove }));
+        track.replaceChildren(slotRow(fighter, seat, plan, { onRemove: locked ? null : remove }));
         const left = inspectPlan(fighter, plan).energy;
         energy.textContent = texts.left(left, maxEnergy(fighter), resource);
         buttons.forEach(({ command, button }) => {
@@ -182,7 +188,7 @@ export function createPlanner({ computer = false } = {}) {
     watch(state, plans, seat) {
       const names = fighterNames(state, seat);
       const story = h('p', { class: 'story', role: 'status' });
-      const rows = plans.map((plan, who) => slotRow(state.fighters[who], plan, { className: 'playing' }));
+      const rows = plans.map((plan, who) => slotRow(state.fighters[who], who, plan, { className: 'playing' }));
       element.className = 'planner watching';
       element.replaceChildren(...rows.flatMap((row, who) => [h('p', { class: 'owner' }, names[who]), row]), story);
       return (index, text) => {

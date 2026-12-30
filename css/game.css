@@ -145,6 +145,10 @@ button[aria-disabled="true"] {
   flex: none;
 }
 
+.icon.mirrored {
+  transform: scaleX(-1);
+}
+
 .portrait {
   --size: 1;
   width: calc(112px * var(--size));
