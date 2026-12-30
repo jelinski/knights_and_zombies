@@ -7,6 +7,15 @@
   src: url("../fonts/jersey-20-latin-400-normal.woff2") format("woff2");
 }
 
+/* Letters such as ą, ł and ż. Browsers load this file only when a text needs it. */
+@font-face {
+  font-family: "Jersey 20";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/jersey-20-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-024F;
+}
+
 :root {
   --ink: #17121f;
   --night: #1b1628;
@@ -224,6 +233,29 @@ button[aria-disabled="true"] {
   color: var(--muted);
 }
 
+.title:has(.languages) {
+  padding-top: 3.8rem;
+}
+
+.languages {
+  position: absolute;
+  top: calc(0.6rem + env(safe-area-inset-top));
+  right: calc(0.6rem + env(safe-area-inset-right));
+  display: flex;
+  gap: 0.4rem;
+}
+
+.language {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  padding: 0;
+}
+
+.language[aria-pressed="true"] {
+  border-color: var(--gold);
+}
+
 /* --------------------------------------------------------------- select */
 
 .select {
@@ -328,7 +360,7 @@ button[aria-disabled="true"] {
 .commands {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 0.6rem 1.2rem;
   margin-top: 0.4rem;
 }
@@ -549,6 +581,7 @@ button[aria-disabled="true"] {
 }
 
 .slots {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 6px;
@@ -565,7 +598,7 @@ button[aria-disabled="true"] {
   background: #211a33;
   border: 3px dashed var(--edge);
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: clamp(12px, 4.4cqw, 17px);
   line-height: 1.1;
   box-shadow: none;
 }
@@ -667,6 +700,10 @@ button[aria-disabled="true"] {
   padding-top: 1.4rem;
 }
 
+.result .actions {
+  justify-content: center;
+}
+
 .result h2 {
   font-size: 2.4rem;
   color: var(--gold);
@@ -717,10 +754,27 @@ button[aria-disabled="true"] {
   }
 }
 
+/* Little width: the hint goes below the buttons, where a long one cannot move them. */
+@media (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  .footer {
+    flex-wrap: wrap;
+  }
+
+  .footer button {
+    flex: 1;
+  }
+
+  .footer .talk {
+    flex: 1 0 100%;
+    order: 1;
+  }
+}
+
 @media (max-width: 560px) {
   .level {
     flex: 1;
     min-width: 0;
+    padding-inline: 0.3rem;
   }
 
   .confirm {
@@ -736,17 +790,20 @@ button[aria-disabled="true"] {
     padding-inline: 0.5rem;
   }
 
+  /* Equal columns, but a long name such as "Złodziejka" gets the space it needs. */
   .cards {
+    grid-template-columns: repeat(5, minmax(min-content, 1fr));
     gap: 0.3rem;
   }
 
   .card {
-    font-size: 0.9rem;
+    padding-inline: 1px;
+    font-size: clamp(13px, 4vw, 18px);
   }
 
   .card .portrait {
     --size: 1.1;
-    margin: -14px -30px 0;
+    margin: -14px -45px 0;
   }
 
   .parade .portrait {

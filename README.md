@@ -68,6 +68,12 @@ Every weapon has its own swing and hit, and every arena and the menu have their 
 
 The speaker button switches between all sound, effects only, and off. The browser remembers the choice. There are no audio files: the game computes all sounds and music itself. Most browsers allow sound only after the first tap or click, so the menu is silent until then.
 
+## Languages
+
+The game is available in English and Polish. It starts in the first of the two that the browser asks for, or else in English. The flags on the main menu switch the language, and the browser remembers the choice. Two players can use different languages in the same match.
+
+All texts are in `js/language/`, one file per language. To add one, copy `en.js`, translate it, add it to `LANGUAGES` in `index.js`, and paint a flag in `js/art/icons.js`. The tests check that no text is missing.
+
 ## Development
 
 You need [Node.js](https://nodejs.org) 22.7 or newer.
@@ -99,6 +105,7 @@ The content of `dist/` also works on any other web host, in a subfolder too. The
 | `js/scene/` | The animated arena, made with [Phaser](https://phaser.io) |
 | `js/ui/` | Menus, planner and status bars |
 | `js/art/` | All graphics, painted by code |
+| `js/language/` | All texts, in English and Polish |
 | `js/sound/` | All sound effects and music, computed by code. `music.js` holds the notes. |
 | `test/` | Unit tests |
 
@@ -135,7 +142,7 @@ Latest result: win rate of the fighter on the left, 1000 matches per pairing, 5.
 This project was vibe coded with [Claude Code](https://claude.com/claude-code), Anthropic's coding agent. The human behind it did not write a single line of the code.
 
 - **Human:** the idea, the characters, the decisions and the playtesting.
-- **Claude Code:** the game code, the rules engine, the computer opponent, the graphics, the music and sounds, the balancing, the tests and this README.
+- **Claude Code:** the game code, the rules engine, the computer opponent, the graphics, the music and sounds, the Polish translation, the balancing, the tests and this README.
 
 The project was started from the [HTML5 Boilerplate](https://html5boilerplate.com/) template, and a few of its files are still in use.
 

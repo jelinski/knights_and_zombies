@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHARACTERS, CHARACTER_IDS, describeCommand } from '../js/engine/characters.js';
+import { CHARACTERS, CHARACTER_IDS } from '../js/engine/characters.js';
 import {
   DRAW, RULES, availableCommands, checksum, createMatch, inspectPlan, isCompletePlan, resolveRound,
   suddenDeathDamage, trimPlan,
@@ -382,11 +382,5 @@ describe('determinism', () => {
         }
       }
     }
-  });
-});
-
-test('every command has a description', () => {
-  CHARACTER_IDS.flatMap((id) => CHARACTERS[id].commands).forEach((command) => {
-    assert.ok(describeCommand(command).length > 10, command.id);
   });
 });

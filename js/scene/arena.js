@@ -12,6 +12,7 @@ import { paintText } from '../art/lettering.js';
 import {
   blockSound, hitSound, moveSound, swingSound,
 } from '../sound/cues.js';
+import { t } from '../language/index.js';
 import { playSound } from '../sound/player.js';
 
 const TILE = 47;
@@ -161,8 +162,10 @@ class ArenaScene extends Phaser.Scene {
   }
 
   markerTexture() {
-    if (!this.textures.exists('marker')) this.textures.addCanvas('marker', paintText('YOU', '#ffd84a', 2));
-    return 'marker';
+    const word = t().shouts.you;
+    const key = `marker:${word}`;
+    if (!this.textures.exists(key)) this.textures.addCanvas(key, paintText(word, '#ffd84a', 2));
+    return key;
   }
 
   update() {
@@ -253,7 +256,7 @@ class ArenaScene extends Phaser.Scene {
       const { heal, damage } = POTIONS[potion];
       playSound(potion);
       this.burst(this.fighters[who].sprite.x, FLOOR - 30, POTION_COLORS[potion], 16);
-      this.overHead(who, heal ? `+${heal}` : damage ? 'RAGE' : 'STONE', heal ? '#ff8fa6' : '#ffd08a');
+      this.overHead(who, heal ? `+${heal}` : damage ? t().shouts.rage : t().shouts.stone, heal ? '#ff8fa6' : '#ffd08a');
       if (heal) {
         const hp = Math.min(maxHp(before[who]), before[who].hp + heal);
         onFighter(who, { ...before[who], hp, energy: slot.fighters[who].energy, potion: null });
@@ -308,11 +311,11 @@ class ArenaScene extends Phaser.Scene {
     if (attack.projectile) await this.throwFireball(sprite, victim, way, result);
 
     const x = victim.x - way * 12;
-    if (result === 'miss') this.floatText(sprite.x + way * 40, FLOOR - 40, 'MISS', '#c9c3dc');
-    if (result === 'dodged') this.overHead(target, 'DODGE', '#6fe3ff');
+    if (result === 'miss') this.floatText(sprite.x + way * 40, FLOOR - 40, t().shouts.miss, '#c9c3dc');
+    if (result === 'dodged') this.overHead(target, t().shouts.dodge, '#6fe3ff');
     if (result === 'blocked') {
       playSound(blockSound(slot.fighters[target].character));
-      this.overHead(target, damage ? `BLOCK -${damage}` : 'BLOCK', '#dfe8f8');
+      this.overHead(target, damage ? `${t().shouts.block} -${damage}` : t().shouts.block, '#dfe8f8');
       this.burst(x, FLOOR - 28, 0xffe9a8, 12, 90);
     }
     if (result === 'hit') {

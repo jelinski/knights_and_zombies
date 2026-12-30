@@ -8,6 +8,7 @@
  */
 export const PROTOCOL_VERSION = 1;
 
+/** The message is the name of a text in `errors`, see js/language/. */
 export class SessionError extends Error {}
 
 /** Names of the decisions in a match. Both players have to use the same ones. */
@@ -52,7 +53,7 @@ export class Session {
 
   receive(message) {
     if (message.version !== PROTOCOL_VERSION) {
-      this.end(new SessionError('Your friend runs a different version of the game. Reload both pages.'));
+      this.end(new SessionError('version'));
       return;
     }
     if (message.type !== 'commit' && message.type !== 'reveal') return;
@@ -91,7 +92,7 @@ export class Session {
     this.inbox.delete(`reveal/${key}`);
 
     if (commit.hash !== await sha256([key, peerSeat, reveal.value, reveal.nonce])) {
-      throw new SessionError('Your friend changed their choice after locking it in.');
+      throw new SessionError('changed');
     }
     const values = this.seat === 0 ? [value, reveal.value] : [reveal.value, value];
     const nonces = this.seat === 0 ? [nonce, reveal.nonce] : [reveal.nonce, nonce];

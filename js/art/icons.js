@@ -55,6 +55,15 @@ const speed = (p, color) => p.rect(0, 5, 4, 1, color).rect(1, 8, 4, 1, color).re
 
 const speaker = (p) => p.fill(1, 3, 7, 10, (x, y) => (x < 3 ? y > 2 && y < 7 : Math.abs(y - 4.5) < x - 1.4) ? '#f3ecd8' : null);
 
+/** The British flag, too small for the red diagonals to be off-centre as on the real one. */
+const unionJack = (p) => p.fill(0, 2, 15, 11, (x, y) => {
+  const [dx, dy] = [Math.abs(x - 7), Math.abs(y - 5)];
+  if (dx < 1 || dy < 1) return '#d8203a';
+  if (dx < 2 || dy < 2) return '#ffffff';
+  const diagonal = Math.abs(dy - dx * (5 / 7));
+  return diagonal < 0.4 ? '#d8203a' : diagonal < 1.1 ? '#ffffff' : '#1f3f94';
+});
+
 const PAINTERS = {
   forward: (p) => arrow(p, false),
   back: (p) => arrow(p, true),
@@ -80,6 +89,8 @@ const PAINTERS = {
   soundEffects: (p) => speaker(p).fill(8, 1, 7, 14, (x, y) => (Math.abs(Math.hypot(x + 2, y - 6.5) - 4) < 0.6 || Math.abs(Math.hypot(x + 2, y - 6.5) - 7) < 0.6) && Math.abs(y - 6.5) < x + 2 ? '#6fe3ff' : null),
   soundOff: (p) => speaker(p).line(10, 5, 14, 10, 2, '#ff6b5a').line(14, 5, 10, 10, 2, '#ff6b5a'),
   armor: (p) => guard(p, 3, 2),
+  'flag-en': unionJack,
+  'flag-pl': (p) => p.rect(0, 2, 15, 6, '#ffffff').rect(0, 8, 15, 5, '#dc143c'),
   vigor: (p) => p.fill(4, 1, 9, 14, (x, y) => (y < 7 ? (x > 5 - y * 0.8 && x < 8 - y * 0.3 + 1) : (x < 7 - (y - 7) * 0.8 && x > 2 - (y - 7) * 0.2)) || y === 6 || y === 7 ? '#ffd84a' : null),
 };
 

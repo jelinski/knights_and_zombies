@@ -57,14 +57,14 @@ describe('session', () => {
     const result = one.exchange('pick', 'knight');
     one.receive({ version: PROTOCOL_VERSION, type: 'commit', key: 'pick', hash: 'made up' });
     one.receive({ version: PROTOCOL_VERSION, type: 'reveal', key: 'pick', value: 'orc', nonce: '00' });
-    await assert.rejects(result, /changed their choice/);
+    await assert.rejects(result, { message: 'changed' });
   });
 
   test('a different protocol version ends the session', async () => {
     const { sessions: [one] } = pair();
     const result = one.exchange('pick', 'knight');
     one.receive({ version: 999, type: 'commit', key: 'pick', hash: '' });
-    await assert.rejects(result, /different version/);
+    await assert.rejects(result, { message: 'version' });
   });
 });
 

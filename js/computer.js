@@ -16,8 +16,8 @@ const EFFORT = { plans: 24, generations: 5 };
 
 /** The difficulty levels. `careless` is the share of rounds it plays without thinking. */
 export const LEVELS = {
-  easy: { name: 'Easy', careless: 0.5 },
-  normal: { name: 'Normal', careless: 0 },
+  easy: { careless: 0.5 },
+  normal: { careless: 0 },
 };
 
 /** Any legal plan, good or bad. */

@@ -1,5 +1,6 @@
 import { LEVELS, playAsComputer } from './computer.js';
 import { loadArena, playMatches } from './game.js';
+import { labelPage, t } from './language/index.js';
 import { BroadcastTransport } from './net/broadcast-transport.js';
 import { linkTransports } from './net/linked-transport.js';
 import { Session, SessionError } from './net/session.js';
@@ -12,19 +13,23 @@ const root = document.getElementById('app');
 
 class PlayerLeft extends Error {}
 
-/** The main menu. `friendActions` are the ways to play against another person. */
+/** The main menu. `friendActions` returns the ways to play against another person. */
 function showMenu(friendActions) {
   showTitle(root, {
     actions: [
-      h('button', { type: 'button', class: 'primary', onclick: () => playAlone(friendActions) }, 'Play against the computer'),
-      ...friendActions,
+      h('button', { type: 'button', class: 'primary', onclick: () => playAlone(friendActions) }, t().menu.playAlone),
+      ...friendActions(),
     ],
+    onLanguage() {
+      showMenu(friendActions);
+      root.querySelector('.language[aria-pressed="true"]').focus();
+    },
   });
 }
 
 /** Leaves a room by opening the page without one. Reloading alone would come back to the same room. */
 const leaveRoom = () => window.location.assign(window.location.pathname);
-const menuButton = () => h('button', { type: 'button', onclick: leaveRoom }, 'Back to menu');
+const menuButton = () => h('button', { type: 'button', onclick: leaveRoom }, t().menu.back);
 
 /** The settings of the computer opponent. The browser remembers the level. */
 function createOpponent() {
@@ -54,7 +59,7 @@ function playAlone(friendActions) {
       return;
     }
     console.error(error);
-    showTitle(root, { error: true, message: 'Something went wrong. Reload the page to start again.' });
+    showTitle(root, { error: true, message: t().errors.unknown });
   });
 }
 
@@ -66,7 +71,7 @@ function connect(transport, seat, waiting) {
     session = new Session(transport, seat);
     playMatches(root, session, seat, { onLeave: leaveRoom }).catch((error) => {
       if (error instanceof PlayerLeft) {
-        showTitle(root, { ...waiting, message: 'Your friend left the match. Waiting for them to come back…' });
+        showTitle(root, { ...waiting, message: t().menu.friendLeft });
         return;
       }
       if (!(error instanceof SessionError)) console.error(error);
@@ -74,7 +79,7 @@ function connect(transport, seat, waiting) {
       showTitle(root, {
         error: true,
         actions: [menuButton()],
-        message: error instanceof SessionError ? error.message : 'Something went wrong. Reload both pages to start again.',
+        message: t().errors[error instanceof SessionError ? error.message : 'unknownBoth'],
       });
     });
   };
@@ -83,7 +88,7 @@ function connect(transport, seat, waiting) {
       showTitle(root, {
         error: true,
         actions: [menuButton()],
-        message: 'This player is already in the match, in another window.',
+        message: t().errors.taken,
       });
     } else {
       session?.end(new PlayerLeft());
@@ -114,13 +119,13 @@ function startLocalTest() {
   const openSecondWindow = (id) => window.open(urlFor(id, 2), `knights-and-zombies-${id}`, 'popup,width=900,height=860');
 
   const host = (id) => {
-    const link = h('a', { href: urlFor(id, 2), target: '_blank' }, 'open it in a new tab');
+    const link = h('a', { href: urlFor(id, 2), target: '_blank' }, t().menu.openInTab);
     const waiting = {
-      message: 'Waiting for player 2…',
+      message: t().menu.waiting,
       actions: [
-        h('button', { type: 'button', class: 'primary', onclick: () => openSecondWindow(id) }, 'Open the player 2 window'),
+        h('button', { type: 'button', class: 'primary', onclick: () => openSecondWindow(id) }, t().menu.openSecondWindow),
         menuButton(),
-        h('p', { class: 'small' }, 'No window? Your browser may have blocked it, so ', link, '.'),
+        h('p', { class: 'small' }, t().menu.noWindow, link, '.'),
       ],
     };
     showTitle(root, waiting);
@@ -130,13 +135,13 @@ function startLocalTest() {
   if (room && seat === 1) {
     // Two windows on one computer would play the same music twice.
     setSoundMode('off', { keep: false });
-    const waiting = { message: 'Looking for player 1. Keep their window open…', actions: [menuButton()] };
+    const waiting = { message: t().menu.searching, actions: [menuButton()] };
     showTitle(root, waiting);
     connect(new BroadcastTransport(room, 1), 1, waiting);
   } else if (room) {
     host(room);
   } else {
-    showMenu([h('button', {
+    showMenu(() => [h('button', {
       type: 'button',
       class: 'primary',
       onclick: () => {
@@ -146,13 +151,14 @@ function startLocalTest() {
         openSecondWindow(id);
         host(id);
       },
-    }, 'Open the player 2 window')]);
+    }, t().menu.openSecondWindow)]);
   }
 }
 
+labelPage();
 startLocalTest();
 wake();
 loadArena().catch((error) => {
   console.error(error);
-  showTitle(root, { error: true, message: 'The game could not be loaded. Check your connection and reload the page.' });
+  showTitle(root, { error: true, message: t().errors.loading });
 });

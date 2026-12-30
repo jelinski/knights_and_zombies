@@ -1,4 +1,5 @@
 import { iconUrl } from '../art/icons.js';
+import { t } from '../language/index.js';
 
 /** Creates an element: h('button', { class: 'x', onclick }, 'text', child). */
 export function h(tag, props = {}, ...children) {
@@ -24,5 +25,5 @@ export function show(root, ...children) {
 /** Text for the energy price of a command. */
 export function costLabel(command) {
   if (command.cost < 0) return `+${-command.cost}`;
-  return command.cost === 0 ? 'free' : `−${command.cost}`;
+  return command.cost === 0 ? t().free : `−${command.cost}`;
 }

@@ -10,12 +10,12 @@ import { renderTheme } from './music.js';
 import { RATE } from './samples.js';
 
 /** What can be heard, in the order the sound button goes through. */
-export const SOUND_MODES = { all: 'on', effects: 'effects only', off: 'off' };
+export const SOUND_MODES = ['all', 'effects', 'off'];
 
 const EFFECTS_VOLUME = 0.75;
 const MUSIC_VOLUME = 0.35;
 
-let mode = Object.hasOwn(SOUND_MODES, recall('sound')) ? recall('sound') : 'all';
+let mode = SOUND_MODES.includes(recall('sound')) ? recall('sound') : 'all';
 let context = null;
 let effectsOut = null;
 let musicOut = null;

@@ -1,8 +1,9 @@
 /** Runs matches between the player and an opponent, from choosing fighters to the result. */
-import { CHARACTERS, CHARACTER_IDS } from './engine/characters.js';
+import { CHARACTER_IDS } from './engine/characters.js';
 import {
   DRAW, checksum, createMatch, isCompletePlan, resolveRound,
 } from './engine/engine.js';
+import { t } from './language/index.js';
 import { SessionError, decisionKey } from './net/session.js';
 import {
   playMusic, playSound, setIntensity, stopMusic,
@@ -26,10 +27,11 @@ export function loadArena() {
 }
 
 function resultText(state, seat) {
-  const [mine, theirs] = [seat, 1 - seat].map((who) => CHARACTERS[state.fighters[who].character].name);
-  if (state.winner === DRAW) return ['Draw', 'You both go down together.'];
-  if (state.winner === seat) return ['You win!', `Your ${mine} beats the ${theirs} in round ${state.round}.`];
-  return ['You lose', `The ${theirs} beats your ${mine} in round ${state.round}.`];
+  const { result } = t();
+  const [mine, theirs] = [seat, 1 - seat].map((who) => state.fighters[who].character);
+  if (state.winner === DRAW) return [result.draw, result.drawText];
+  if (state.winner === seat) return [result.win, result.winText(mine, theirs, state.round)];
+  return [result.lose, result.loseText(mine, theirs, state.round)];
 }
 
 async function playMatch(root, session, seat, number, { computer, onLeave }) {
@@ -48,7 +50,7 @@ async function playMatch(root, session, seat, number, { computer, onLeave }) {
   watchPeer(pickKey, select);
   const choice = await orLeave(select.choice);
   const { values: characters, seed } = await session.exchange(pickKey, choice);
-  if (!characters.every((id) => CHARACTER_IDS.includes(id))) throw new SessionError('Your friend picked an unknown fighter.');
+  if (!characters.every((id) => CHARACTER_IDS.includes(id))) throw new SessionError('fighter');
 
   const arena = await orLeave(loadArena());
   const hud = createHud();
@@ -57,7 +59,7 @@ async function playMatch(root, session, seat, number, { computer, onLeave }) {
   show(root, h(
     'section',
     { class: 'fight' },
-    h('div', { class: 'view' }, stage, hud.element, soundButton(), h('button', { type: 'button', class: 'help-button', 'aria-label': 'How to play', title: 'How to play', onclick: openHelp }, '?')),
+    h('div', { class: 'view' }, stage, hud.element, soundButton(), h('button', { type: 'button', class: 'help-button', 'aria-label': t().menu.howToPlay, title: t().menu.howToPlay, onclick: openHelp }, '?')),
     planner.element,
   ));
 
@@ -75,11 +77,11 @@ async function playMatch(root, session, seat, number, { computer, onLeave }) {
 
     const { values } = await session.exchange(key, { plan, check: checksum(state) });
     if (values.some((value) => value?.check !== checksum(state))) {
-      throw new SessionError('The two games no longer agree with each other. Please start again.');
+      throw new SessionError('disagree');
     }
     const plans = values.map((value) => value.plan);
     if (!plans.every((list, who) => isCompletePlan(state.fighters[who], list))) {
-      throw new SessionError('Your friend sent a plan that breaks the rules.');
+      throw new SessionError('plan');
     }
 
     const before = state;
@@ -92,7 +94,7 @@ async function playMatch(root, session, seat, number, { computer, onLeave }) {
       onFighter: hud.setFighter,
     }));
     if (result.suddenDeath) {
-      highlight(result.slots.length, `Sudden death: both lose ${result.suddenDeath} HP.`);
+      highlight(result.slots.length, `${t().story.suddenDeath(result.suddenDeath)}.`);
       // The next state already contains fresh energy, which belongs to the next round.
       const hurt = state.fighters.map((fighter, who) => ({ ...fighter, energy: result.slots.at(-1).fighters[who].energy }));
       await orLeave(arena.suddenDeath(result.suddenDeath, hurt, hud.setFighter));

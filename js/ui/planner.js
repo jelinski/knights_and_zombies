@@ -1,18 +1,13 @@
 import {
-  AURAS, CHARACTERS, POTIONS, describeCommand, getCommand,
+  AURAS, CHARACTERS, POTIONS, getCommand,
 } from '../engine/characters.js';
 import {
   RULES, availableCommands, inspectPlan, isCompletePlan, maxEnergy, suddenDeathDamage, trimPlan,
 } from '../engine/engine.js';
+import { commandName, t } from '../language/index.js';
 import { playSound } from '../sound/player.js';
 import { costLabel, h, icon } from './dom.js';
 import { fighterNames } from './hud.js';
-
-const REFUSALS = {
-  energy: 'Not enough energy for that. Forward gives 1 back.',
-  slots: 'There is no room for that in this round.',
-  potion: 'You have only one potion.',
-};
 
 /** One row of slots. Commands that take two slots are drawn twice as wide. */
 function slotRow({ character, potion }, plan, { onRemove, className = '' } = {}) {
@@ -20,11 +15,11 @@ function slotRow({ character, potion }, plan, { onRemove, className = '' } = {})
   let used = 0;
   plan.forEach((id, index) => {
     const command = getCommand(character, id);
-    const label = `Slot ${used + 1}: ${command.name}`;
-    const content = [icon(command.kind === 'potion' ? potion : command.icon), h('span', {}, command.name)];
+    const name = commandName(character, id);
+    const content = [icon(command.kind === 'potion' ? potion : command.icon), h('span', {}, name)];
     const style = `grid-column: span ${command.slots}`;
     cells.push(onRemove
-      ? h('button', { type: 'button', class: 'slot filled', style, 'aria-label': `${label}. Remove`, title: 'Remove', onclick: () => onRemove(index) }, ...content)
+      ? h('button', { type: 'button', class: 'slot filled', style, 'aria-label': `${t().plan.slot(used + 1, name)}. ${t().plan.remove}`, title: t().plan.remove, onclick: () => onRemove(index) }, ...content)
       : h('div', { class: 'slot filled', style, 'data-from': used, 'data-to': used + command.slots - 1 }, ...content));
     used += command.slots;
   });
@@ -32,27 +27,19 @@ function slotRow({ character, potion }, plan, { onRemove, className = '' } = {})
   return h('div', { class: `slots ${className}` }, cells);
 }
 
-/** Tells what happened in a slot, e.g. "You use Sword: 4 damage. The Zombie uses Claws: miss." */
+/** Tells what happened in a slot, e.g. "You use Sword: 3 damage. The Zombie uses Claws: miss." */
 export function narrate(slot, state, seat) {
-  const say = (who, you, others) => (who === seat ? `You ${you}` : `The ${CHARACTERS[state.fighters[who].character].name} ${others}`);
-  const lines = slot.actions.flatMap((action, who) => (action.windup ? [say(who, 'wind up a big hit', 'winds up a big hit')] : []));
+  const { story } = t();
+  const people = state.fighters.map(({ character }, who) => ({ you: who === seat, character }));
+  const lines = people.filter((_, who) => slot.actions[who].windup).map(story.windup);
   slot.events.forEach((event) => {
-    const { type, who, damage } = event;
-    if (type === 'potion') {
-      const name = POTIONS[event.potion].name.toLowerCase();
-      lines.push(say(who, `drink a ${name}`, `drinks a ${name}`));
-    }
-    if (type === 'clash') lines.push('You bounce off each other');
-    if (type === 'poison') lines.push(say(who, `lose ${damage} HP to poison`, `loses ${damage} HP to poison`));
-    if (type === 'strike') {
-      const { name } = getCommand(state.fighters[who].character, event.command);
-      const outcome = {
-        hit: `${damage} damage`, miss: 'miss', dodged: 'dodged', blocked: damage ? `blocked, ${damage} damage gets through` : 'blocked',
-      }[event.result];
-      lines.push(say(who, `use ${name}: ${outcome}`, `uses ${name}: ${outcome}`));
-    }
+    const person = people[event.who];
+    if (event.type === 'potion') lines.push(story.drink(person, event.potion));
+    if (event.type === 'clash') lines.push(story.clash);
+    if (event.type === 'poison') lines.push(story.poison(person, event.damage));
+    if (event.type === 'strike') lines.push(story.strike(person, event.command, event.result, event.damage));
   });
-  return lines.length ? `${lines.join('. ')}.` : 'You both look for a better position.';
+  return `${(lines.length ? lines : [story.nothing]).join('. ')}.`;
 }
 
 /**
@@ -67,12 +54,13 @@ export function createPlanner({ computer = false } = {}) {
 
   const heading = (state, energy) => {
     const extra = suddenDeathDamage(state.round);
-    const aura = AURAS[state.aura];
+    const aura = t().auras[state.aura];
+    const { fill, suddenDeath } = t().plan;
     return h(
       'p',
       { class: 'briefing' },
-      aura ? h('span', {}, `${aura.name}: ${aura.description}`) : h('span', {}, `Fill five slots. ${computer ? 'The computer' : 'Your friend'} cannot see your plan.`),
-      extra ? h('span', { class: 'warning' }, `Sudden death: both lose ${extra} HP after this round.`) : null,
+      h('span', {}, aura ? `${aura.name}: ${aura.effect(AURAS[state.aura])}` : fill(RULES.slots, computer)),
+      extra ? h('span', { class: 'warning' }, suddenDeath(extra)) : null,
       energy,
     );
   };
@@ -83,7 +71,7 @@ export function createPlanner({ computer = false } = {}) {
     /** Lets the player build a plan. Resolves once it is locked in. */
     plan(state, seat) {
       const fighter = state.fighters[seat];
-      const rival = CHARACTERS[state.fighters[1 - seat].character].name;
+      const texts = t().plan;
       const { resource } = CHARACTERS[fighter.character];
       const distance = state.fighters[1].pos - state.fighters[0].pos;
       let plan = [];
@@ -92,20 +80,23 @@ export function createPlanner({ computer = false } = {}) {
       const track = h('div');
       const energy = h('span', { class: 'energy' });
       const hint = h('p', { class: 'hint', role: 'status' });
-      const ready = h('button', { type: 'button', class: 'primary' }, 'Ready');
-      const clear = h('button', { type: 'button' }, 'Clear');
+      const ready = h('button', { type: 'button', class: 'primary' }, texts.ready);
+      const clear = h('button', { type: 'button' }, texts.clear);
       status = h('p', { class: 'peer', role: 'status' });
 
-      const describe = (command) => (command.kind === 'potion'
-        ? `${POTIONS[fighter.potion].name}. ${POTIONS[fighter.potion].description}` : describeCommand(command));
+      const describe = (command) => {
+        if (command.kind !== 'potion') return t().describe(command);
+        const { name, effect } = t().potions[fighter.potion];
+        return `${name}. ${effect(POTIONS[fighter.potion])}`;
+      };
 
       const buttons = availableCommands(fighter).map((command, index) => {
         const button = h(
           'button',
           { type: 'button', class: 'command', title: describe(command) },
           icon(command.kind === 'potion' ? fighter.potion : command.icon),
-          h('span', { class: 'name' }, command.name),
-          h('span', { class: 'cost' }, costLabel(command), command.slots > 1 ? `, ${command.slots} slots` : ''),
+          h('span', { class: 'name' }, commandName(fighter.character, command.id)),
+          h('span', { class: 'cost' }, costLabel(command), command.slots > 1 ? `, ${t().slots(command.slots)}` : ''),
           h('kbd', { 'aria-hidden': 'true' }, String(index + 1)),
         );
         button.addEventListener('click', () => add(command));
@@ -117,7 +108,7 @@ export function createPlanner({ computer = false } = {}) {
       function render() {
         track.replaceChildren(slotRow(fighter, plan, { onRemove: locked ? null : remove }));
         const left = inspectPlan(fighter, plan).energy;
-        energy.textContent = `${resource} left: ${left} of ${maxEnergy(fighter)}`;
+        energy.textContent = texts.left(left, maxEnergy(fighter), resource);
         buttons.forEach(({ command, button }) => {
           button.setAttribute('aria-disabled', String(locked || !inspectPlan(fighter, [...plan, command.id]).ok));
         });
@@ -135,7 +126,7 @@ export function createPlanner({ computer = false } = {}) {
           playSound('pick');
         } else {
           playSound('refuse');
-          hint.textContent = REFUSALS[reason];
+          hint.textContent = texts.refusals[reason](resource);
         }
         render();
       }
@@ -147,7 +138,7 @@ export function createPlanner({ computer = false } = {}) {
         render();
       }
 
-      hint.textContent = distance === 1 ? 'You stand right next to each other.' : `The ${rival} is ${distance} tiles away.`;
+      hint.textContent = texts.distance(state.fighters[1 - seat].character, distance);
       clear.addEventListener('click', () => { playSound('drop'); plan = []; render(); });
       render();
       element.className = 'planner planning';
@@ -166,7 +157,7 @@ export function createPlanner({ computer = false } = {}) {
           stopKeys();
           render();
           element.classList.add('locked');
-          status.textContent = computer ? 'Locked in.' : 'Locked in. Waiting for your friend…';
+          status.textContent = computer ? texts.locked : texts.lockedWaiting;
           resolve(plan);
         };
         const onKey = (event) => {
@@ -184,7 +175,7 @@ export function createPlanner({ computer = false } = {}) {
     },
 
     peerIsReady() {
-      if (status && !locked) status.textContent = 'Your friend is ready.';
+      if (status && !locked) status.textContent = t().plan.friendIsReady;
     },
 
     /** Shows both plans while the round is played. */
@@ -207,9 +198,9 @@ export function createPlanner({ computer = false } = {}) {
 
     /** Shows the result. Resolves when the player wants another match. */
     result(title, text, onLeave) {
-      const again = h('button', { type: 'button', class: 'primary' }, 'Play again');
+      const again = h('button', { type: 'button', class: 'primary' }, t().result.again);
       element.className = 'planner result';
-      element.replaceChildren(h('h2', { role: 'status' }, title), h('p', {}, text), h('div', { class: 'actions' }, again, onLeave ? h('button', { type: 'button', onclick: onLeave }, 'Back to menu') : null));
+      element.replaceChildren(h('h2', { role: 'status' }, title), h('p', {}, text), h('div', { class: 'actions' }, again, onLeave ? h('button', { type: 'button', onclick: onLeave }, t().menu.back) : null));
       return new Promise((resolve) => { again.addEventListener('click', resolve, { once: true }); });
     },
 
