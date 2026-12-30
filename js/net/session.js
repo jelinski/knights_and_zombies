@@ -1,0 +1,92 @@
+/**
+ * Lets both players reveal a choice at the same time, over any transport.
+ *
+ * Each side first sends a hash of its choice (the commit) and shows the choice
+ * itself only after the other side has committed too. Nobody can peek at the
+ * opponent's plan, not even with a modified client. The random numbers used to
+ * hide the choices are combined into a seed neither player controls.
+ */
+export const PROTOCOL_VERSION = 1;
+
+export class SessionError extends Error {}
+
+const toHex = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+
+async function sha256(value) {
+  const bytes = new TextEncoder().encode(JSON.stringify(value));
+  return toHex(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)));
+}
+
+export class Session {
+  /**
+   * @param transport  an open transport
+   * @param seat       0 for player 1, 1 for player 2
+   */
+  constructor(transport, seat) {
+    this.transport = transport;
+    this.seat = seat;
+    this.inbox = new Map();
+    this.onPeerReady = () => {};
+    /** Rejects when the session ends; never resolves. */
+    this.ended = new Promise((resolve, reject) => { this.end = reject; });
+    this.ended.catch(() => {});
+    transport.onMessage = (message) => this.receive(message);
+  }
+
+  /** The slot a message with this type and key arrives in, no matter who is first. */
+  slot(type, key) {
+    const id = `${type}/${key}`;
+    if (!this.inbox.has(id)) {
+      const slot = {};
+      slot.promise = new Promise((resolve) => { slot.resolve = resolve; });
+      this.inbox.set(id, slot);
+    }
+    return this.inbox.get(id);
+  }
+
+  receive(message) {
+    if (message.version !== PROTOCOL_VERSION) {
+      this.end(new SessionError('Your friend runs a different version of the game. Reload both pages.'));
+      return;
+    }
+    if (message.type !== 'commit' && message.type !== 'reveal') return;
+    // Only the first message counts, a promise ignores any later resolve().
+    this.slot(message.type, message.key).resolve(message);
+    if (message.type === 'commit') this.onPeerReady(message.key);
+  }
+
+  send(message) {
+    this.transport.send({ version: PROTOCOL_VERSION, ...message });
+  }
+
+  /** Has the opponent already locked in a choice for this key? */
+  peerIsReady(key) {
+    return this.inbox.has(`commit/${key}`);
+  }
+
+  /**
+   * Swaps one choice with the opponent.
+   * @param key    unique name of this decision, the same on both sides
+   * @param value  any JSON-friendly value
+   * @returns {Promise<{values: [any, any], seed: number}>} values in seat order
+   */
+  async exchange(key, value) {
+    const nonce = toHex(crypto.getRandomValues(new Uint8Array(16)));
+    const peerSeat = 1 - this.seat;
+    const wait = (type) => Promise.race([this.slot(type, key).promise, this.ended]);
+
+    this.send({ type: 'commit', key, hash: await sha256([key, this.seat, value, nonce]) });
+    const commit = await wait('commit');
+    this.send({ type: 'reveal', key, value, nonce });
+    const reveal = await wait('reveal');
+    this.inbox.delete(`commit/${key}`);
+    this.inbox.delete(`reveal/${key}`);
+
+    if (commit.hash !== await sha256([key, peerSeat, reveal.value, reveal.nonce])) {
+      throw new SessionError('Your friend changed their choice after locking it in.');
+    }
+    const values = this.seat === 0 ? [value, reveal.value] : [reveal.value, value];
+    const nonces = this.seat === 0 ? [nonce, reveal.nonce] : [reveal.nonce, nonce];
+    return { values, seed: parseInt((await sha256(nonces)).slice(0, 8), 16) };
+  }
+}
