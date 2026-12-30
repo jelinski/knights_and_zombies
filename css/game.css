@@ -233,6 +233,42 @@ button[aria-disabled="true"] {
   padding: 1rem;
 }
 
+.levels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.levels span {
+  margin-right: 0.4rem;
+  color: var(--muted);
+}
+
+.level {
+  position: relative;
+  min-width: 6rem;
+  padding: 0.45rem 0.9rem;
+  background: var(--panel);
+  border: 3px solid var(--ink);
+  cursor: pointer;
+  text-align: center;
+}
+
+.level:has(:checked) {
+  background: var(--raised);
+  border-color: var(--gold);
+}
+
+.level:has(:focus-visible) {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.locked .level {
+  cursor: default;
+}
+
 .cards {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -664,6 +700,24 @@ button[aria-disabled="true"] {
 }
 
 @media (max-width: 560px) {
+  .level {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .confirm {
+    gap: 0.4rem;
+  }
+
+  .confirm .notice {
+    flex-basis: 100%;
+  }
+
+  .confirm button {
+    flex: 1 1 auto;
+    padding-inline: 0.5rem;
+  }
+
   .cards {
     gap: 0.3rem;
   }

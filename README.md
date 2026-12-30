@@ -13,7 +13,7 @@ A turn-based pixel art duel, played in the browser against a friend or against t
 ## How to play
 
 1. Open the game and press **Play against the computer**. To play with a friend, press **Open the player 2 window** instead.
-2. Each player chooses a fighter. The choice stays hidden until both have made one.
+2. Each player chooses a fighter. The choice stays hidden until both have made one. Against the computer, also choose **Easy** or **Normal**.
 3. Plan five slots and press **Ready**. Click a slot to take a command out again. On a keyboard, use the number keys, Backspace and Enter.
 4. When both are ready, the round plays out. Repeat until somebody drops to 0 HP.
 
@@ -103,9 +103,11 @@ To keep it fair, each side first sends only a hash of its plan. The plan itself 
 
 ### The computer opponent
 
-The computer is a complete second player. It talks to the game through the same messages as a friend would, so it also has to lock in its plan before it gets to see yours.
+The computer is a complete second player. It talks to the game through the same messages as a friend would, so it also has to lock in its plan before it gets to see yours. A test replays the same match with different plans for the player and checks that the computer's plan stays the same.
 
 Each round it lets a few dozen plans for both sides play against each other in the real engine, improves the best ones, and then picks with the odds that are hardest to exploit. It therefore does not always answer the same situation in the same way. In simulations it beats a player who only walks up and hits about 70% of the time.
+
+That is the *Normal* level. On *Easy* it plays about every second round without thinking, and the same simple player wins most of the matches.
 
 ### Balance
 

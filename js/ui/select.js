@@ -1,3 +1,4 @@
+import { LEVELS } from '../computer.js';
 import { CHARACTERS, CHARACTER_IDS, describeCommand } from '../engine/characters.js';
 import { fighterPortrait } from '../art/fighters.js';
 import { costLabel, h, icon, show } from './dom.js';
@@ -18,9 +19,18 @@ export function commandList(id) {
   )));
 }
 
+function levelPicker(computer) {
+  return h('div', { class: 'levels', role: 'radiogroup', 'aria-label': 'Difficulty' }, h('span', {}, 'Difficulty'), Object.entries(LEVELS).map(([id, { name }]) => h(
+    'label',
+    { class: 'level' },
+    h('input', { type: 'radio', name: 'level', value: id, class: 'visually-hidden', checked: id === computer.level, onchange: () => computer.setLevel(id) }),
+    name,
+  )));
+}
+
 /**
- * Lets the player choose a fighter.
- * @param computer  the opponent is the computer
+ * Lets the player choose a fighter, and how good the computer is.
+ * @param computer  if given, the opponent is the computer with these settings
  * @param onLeave   if given, there is a button that calls it to go back to the menu
  * @returns {{choice, peerIsReady}} choice resolves with the id of the fighter
  */
@@ -57,7 +67,7 @@ export function chooseFighter(root, { computer, onLeave }) {
   }
   pick(chosen);
 
-  const section = h('section', { class: 'select' }, h('h1', {}, 'Choose your fighter'), h('div', { class: 'cards', role: 'radiogroup', 'aria-label': 'Fighters' }, cards), detail, h('div', { class: 'confirm' }, status, leave, confirm));
+  const section = h('section', { class: 'select' }, h('h1', {}, 'Choose your fighter'), computer ? levelPicker(computer) : null, h('div', { class: 'cards', role: 'radiogroup', 'aria-label': 'Fighters' }, cards), detail, h('div', { class: 'confirm' }, status, leave, confirm));
   show(root, section);
 
   return {

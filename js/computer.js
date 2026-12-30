@@ -5,21 +5,47 @@
  * gets to see yours, so it cannot cheat.
  */
 import { CHARACTER_IDS } from './engine/characters.js';
-import { checksum, createMatch, resolveRound } from './engine/engine.js';
+import {
+  RULES, availableCommands, checksum, createMatch, inspectPlan, resolveRound,
+} from './engine/engine.js';
 import { planRound } from './engine/strategy.js';
 import { decisionKey } from './net/session.js';
 
 /** How hard it thinks. More makes it only slightly stronger, but slower on phones. */
 const EFFORT = { plans: 24, generations: 5 };
 
-/** Plays match after match with random fighters. Only ends by throwing when the session does. */
-export async function playAsComputer(session, seat, random = Math.random) {
+/** The difficulty levels. `careless` is the share of rounds it plays without thinking. */
+export const LEVELS = {
+  easy: { name: 'Easy', careless: 0.5 },
+  normal: { name: 'Normal', careless: 0 },
+};
+
+/** Any legal plan, good or bad. */
+function carelessPlan(fighter, random) {
+  const plan = [];
+  while (inspectPlan(fighter, plan).slots < RULES.slots) {
+    const options = availableCommands(fighter).filter((command) => inspectPlan(fighter, [...plan, command.id]).ok);
+    plan.push(options[Math.floor(random() * options.length)].id);
+  }
+  return plan;
+}
+
+export function choosePlan(state, seat, level, random) {
+  if (random() < LEVELS[level].careless) return carelessPlan(state.fighters[seat], random);
+  return planRound(state, random, EFFORT)[seat];
+}
+
+/**
+ * Plays match after match with random fighters. Only ends by throwing when the session does.
+ * @param opponent  its `level` may change between matches
+ */
+export async function playAsComputer(session, seat, opponent, random = Math.random) {
   for (let number = 1; ; number += 1) {
     const choice = CHARACTER_IDS[Math.floor(random() * CHARACTER_IDS.length)];
     const { values: characters, seed } = await session.exchange(decisionKey.fighter(number), choice);
     let state = createMatch({ characters, seed });
     while (state.winner === null) {
-      const plan = planRound(state, random, EFFORT)[seat];
+      const plan = choosePlan(state, seat, opponent.level, random);
       const { values } = await session.exchange(
         decisionKey.round(number, state.round),
         { plan, check: checksum(state) },

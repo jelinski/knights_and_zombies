@@ -8,7 +8,8 @@
  * careful player would pick each of them. Weak plans are then replaced with
  * variations of good ones, a few times over, and finally the odds decide.
  *
- * It looks one round ahead and only at what both players can see.
+ * It looks one round ahead and only at what both players can see. It never gets
+ * to know the plan of the opponent.
  */
 import { getCommand } from './characters.js';
 import {
@@ -73,6 +74,8 @@ function solve(matrix) {
  * @returns two plans in seat order, each chosen without knowing the other
  */
 export function planRound(state, random, { plans: size = 14, generations = 3 } = {}) {
+  // The random numbers of the match would give away the next aura, so it has to imagine its own.
+  const imagined = { ...state, rng: Math.floor(random() * 2 ** 32) };
   const ids = state.fighters.map((fighter) => availableCommands(fighter).map((command) => command.id));
   const pickFrom = (list) => list[Math.floor(random() * list.length)];
 
@@ -147,7 +150,7 @@ export function planRound(state, random, { plans: size = 14, generations = 3 } =
           .forEach((i) => { plans[who][i] = vary(who, plans[who][pickFrom(best)]); });
       }
     }
-    odds = solve(plans[0].map((a) => plans[1].map((b) => score(resolveRound(state, [a, b], true).state))));
+    odds = solve(plans[0].map((a) => plans[1].map((b) => score(resolveRound(imagined, [a, b], true).state))));
   }
 
   return plans.map((list, who) => {

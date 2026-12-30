@@ -1,4 +1,4 @@
-import { playAsComputer } from './computer.js';
+import { LEVELS, playAsComputer } from './computer.js';
 import { loadArena, playMatches } from './game.js';
 import { BroadcastTransport } from './net/broadcast-transport.js';
 import { linkTransports } from './net/linked-transport.js';
@@ -24,16 +24,32 @@ function showMenu(friendActions) {
 const leaveRoom = () => window.location.assign(window.location.pathname);
 const menuButton = () => h('button', { type: 'button', onclick: leaveRoom }, 'Back to menu');
 
+const LEVEL_KEY = 'knights-and-zombies/level';
+
+/** The settings of the computer opponent. The level is remembered, if the browser allows it. */
+function createOpponent() {
+  let level = null;
+  try { level = window.localStorage.getItem(LEVEL_KEY); } catch { /* storage is blocked */ }
+  return {
+    level: Object.hasOwn(LEVELS, level) ? level : 'normal',
+    setLevel(id) {
+      this.level = id;
+      try { window.localStorage.setItem(LEVEL_KEY, id); } catch { /* storage is blocked */ }
+    },
+  };
+}
+
 /** Plays against the computer until the player goes back to the menu. */
 function playAlone(friendActions) {
   const [here, there] = linkTransports();
   const session = new Session(here, 0);
   const computer = new Session(there, 1);
+  const opponent = createOpponent();
   const onLeave = () => [session, computer].forEach((side) => side.end(new PlayerLeft()));
 
   // If the computer fails, the match cannot go on either.
-  playAsComputer(computer, 1).catch((error) => session.end(error));
-  playMatches(root, session, 0, { computer: true, onLeave }).catch((error) => {
+  playAsComputer(computer, 1, opponent).catch((error) => session.end(error));
+  playMatches(root, session, 0, { computer: opponent, onLeave }).catch((error) => {
     if (error instanceof PlayerLeft) {
       showMenu(friendActions);
       return;

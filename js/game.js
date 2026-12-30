@@ -98,7 +98,7 @@ async function playMatch(root, session, seat, number, { computer, onLeave }) {
 
 /**
  * Plays match after match. Only ends by throwing when the session does.
- * @param options.computer  the opponent is the computer
+ * @param options.computer  if given, the opponent is the computer with these settings
  * @param options.onLeave   if given, there are buttons that call it to go back to the menu
  */
 export async function playMatches(root, session, seat, options = {}) {
