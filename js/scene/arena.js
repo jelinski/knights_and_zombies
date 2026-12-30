@@ -9,6 +9,10 @@ import { FLOOR, VIEW, paintBackground } from '../art/backgrounds.js';
 import { FRAME, fighterSheet } from '../art/fighters.js';
 import { Pixels } from '../art/pixels.js';
 import { paintText } from '../art/lettering.js';
+import {
+  blockSound, hitSound, moveSound, swingSound,
+} from '../sound/cues.js';
+import { playSound } from '../sound/player.js';
 
 const TILE = 47;
 const SLOT_TIME = 1050;
@@ -205,16 +209,21 @@ class ArenaScene extends Phaser.Scene {
     commands.forEach((command, who) => {
       onFighter(who, { ...before[who], energy: slot.fighters[who].energy, potion: slot.fighters[who].potion });
       if (command.kind === 'block') this.play(who, 'block');
-      if (slot.actions[who].windup) this.play(who, 'windup');
+      if (slot.actions[who].windup) {
+        this.play(who, 'windup');
+        playSound('windup');
+      }
     });
 
     const potions = ofType('potion');
     if (potions.length) await this.drink(potions, before, slot, onFighter);
 
+    if (ofType('clash').length) this.time.delayedCall(150, () => playSound('bump'));
     const moves = ofType('move');
     if (moves.length) await Promise.all(moves.map((move) => this.move(move, commands[move.who])));
 
     for (const { who } of ofType('poison')) {
+      playSound('poison');
       this.overHead(who, '-1', '#b8f06a');
       this.burst(this.fighters[who].sprite.x, FLOOR - 26, 0x8fd14a, 7, 40);
     }
@@ -238,9 +247,11 @@ class ArenaScene extends Phaser.Scene {
 
   async drink(events, before, slot, onFighter) {
     events.forEach(({ who }) => this.play(who, 'potion'));
+    playSound('drink');
     await this.wait(420);
     events.forEach(({ who, potion }) => {
       const { heal, damage } = POTIONS[potion];
+      playSound(potion);
       this.burst(this.fighters[who].sprite.x, FLOOR - 30, POTION_COLORS[potion], 16);
       this.overHead(who, heal ? `+${heal}` : damage ? 'RAGE' : 'STONE', heal ? '#ff8fa6' : '#ffd08a');
       if (heal) {
@@ -253,6 +264,7 @@ class ArenaScene extends Phaser.Scene {
 
   async move({ who, from, to }, command) {
     const { sprite } = this.fighters[who];
+    playSound(moveSound(command));
     if (command.kind === 'dodge') {
       this.play(who, 'dodge');
       this.tweens.add({ targets: sprite, y: FLOOR - 16, duration: 150, yoyo: true, ease: 'Quad.Out' });
@@ -287,6 +299,7 @@ class ArenaScene extends Phaser.Scene {
 
     sprite.setDepth(6);
     this.play(who, attack.id === 'attack' ? 'attack' : 'special');
+    playSound(swingSound(attack));
     const gap = Math.abs(victim.x - sprite.x) - REACH;
     if (landed && gap > 0 && !attack.projectile) {
       this.tweens.add({ targets: sprite, x: sprite.x + way * gap, duration: 170, yoyo: true, hold: 160 });
@@ -298,10 +311,12 @@ class ArenaScene extends Phaser.Scene {
     if (result === 'miss') this.floatText(sprite.x + way * 40, FLOOR - 40, 'MISS', '#c9c3dc');
     if (result === 'dodged') this.overHead(target, 'DODGE', '#6fe3ff');
     if (result === 'blocked') {
+      playSound(blockSound(slot.fighters[target].character));
       this.overHead(target, damage ? `BLOCK -${damage}` : 'BLOCK', '#dfe8f8');
       this.burst(x, FLOOR - 28, 0xffe9a8, 12, 90);
     }
     if (result === 'hit') {
+      playSound(hitSound(attack));
       this.overHead(target, `-${damage}`, '#ff6b5a');
       this.burst(x, FLOOR - 28, poisoned ? 0x8fd14a : 0xff6b4a, 8 + damage * 3, 90);
       victim.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
@@ -339,10 +354,12 @@ class ArenaScene extends Phaser.Scene {
     this.play(who, 'hurt');
     const { sprite, shadow } = this.fighters[who];
     this.tweens.add({ targets: shadow, scaleX: 1.6, duration: 450 });
+    this.time.delayedCall(160, () => playSound('fall'));
     await this.tween({ targets: sprite, angle: -88 * this.facing(who), y: FLOOR - 4, duration: 450, ease: 'Bounce.Out' });
   }
 
   async suddenDeath(damage, fighters, onFighter) {
+    playSound('bell');
     if (!this.calm) {
       this.cameras.main.flash(300, 160, 20, 40);
       this.cameras.main.shake(300, 0.006);

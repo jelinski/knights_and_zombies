@@ -62,6 +62,12 @@ Everybody can step *Forward* (+1 energy) and *Back* (free). These are the other 
 | Orc | Axe smash | 3 | Takes 2 slots. 5 damage, range 2 |
 | | Kick | 2 | 1 damage, range 1, pushes 1 tile |
 
+## Sound
+
+Every weapon has its own swing and hit, and every arena and the menu have their own music. In a fight the music stays calm while you plan, and the drums join in when the round plays out.
+
+The speaker button switches between all sound, effects only, and off. The browser remembers the choice. There are no audio files: the game computes all sounds and music itself. Most browsers allow sound only after the first tap or click, so the menu is silent until then.
+
 ## Development
 
 You need [Node.js](https://nodejs.org) 22.7 or newer.
@@ -93,6 +99,7 @@ The content of `dist/` also works on any other web host, in a subfolder too. The
 | `js/scene/` | The animated arena, made with [Phaser](https://phaser.io) |
 | `js/ui/` | Menus, planner and status bars |
 | `js/art/` | All graphics, painted by code |
+| `js/sound/` | All sound effects and music, computed by code. `music.js` holds the notes. |
 | `test/` | Unit tests |
 
 ### How two browsers stay in sync
@@ -128,7 +135,7 @@ Latest result: win rate of the fighter on the left, 1000 matches per pairing, 5.
 This project was vibe coded with [Claude Code](https://claude.com/claude-code), Anthropic's coding agent. The human behind it did not write a single line of the code.
 
 - **Human:** the idea, the characters, the decisions and the playtesting.
-- **Claude Code:** the game code, the rules engine, the computer opponent, the graphics, the balancing, the tests and this README.
+- **Claude Code:** the game code, the rules engine, the computer opponent, the graphics, the music and sounds, the balancing, the tests and this README.
 
 The project was started from the [HTML5 Boilerplate](https://html5boilerplate.com/) template, and a few of its files are still in use.
 
@@ -138,6 +145,6 @@ The project was started from the [HTML5 Boilerplate](https://html5boilerplate.co
 
 ## License
 
-[MIT](LICENSE). This covers the code and all graphics.
+[MIT](LICENSE). This covers the code, all graphics, and all music and sounds.
 
 The font [Jersey 20](https://github.com/scfried/soft-type-jersey) is licensed under the [SIL Open Font License](fonts/OFL.txt).

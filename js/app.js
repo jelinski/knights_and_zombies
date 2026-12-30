@@ -3,6 +3,8 @@ import { loadArena, playMatches } from './game.js';
 import { BroadcastTransport } from './net/broadcast-transport.js';
 import { linkTransports } from './net/linked-transport.js';
 import { Session, SessionError } from './net/session.js';
+import { setSoundMode, wake } from './sound/player.js';
+import { recall, remember } from './storage.js';
 import { h } from './ui/dom.js';
 import { showTitle } from './ui/title.js';
 
@@ -24,17 +26,14 @@ function showMenu(friendActions) {
 const leaveRoom = () => window.location.assign(window.location.pathname);
 const menuButton = () => h('button', { type: 'button', onclick: leaveRoom }, 'Back to menu');
 
-const LEVEL_KEY = 'knights-and-zombies/level';
-
-/** The settings of the computer opponent. The level is remembered, if the browser allows it. */
+/** The settings of the computer opponent. The browser remembers the level. */
 function createOpponent() {
-  let level = null;
-  try { level = window.localStorage.getItem(LEVEL_KEY); } catch { /* storage is blocked */ }
+  const level = recall('level');
   return {
     level: Object.hasOwn(LEVELS, level) ? level : 'normal',
     setLevel(id) {
       this.level = id;
-      try { window.localStorage.setItem(LEVEL_KEY, id); } catch { /* storage is blocked */ }
+      remember('level', id);
     },
   };
 }
@@ -129,6 +128,8 @@ function startLocalTest() {
   };
 
   if (room && seat === 1) {
+    // Two windows on one computer would play the same music twice.
+    setSoundMode('off', { keep: false });
     const waiting = { message: 'Looking for player 1. Keep their window open…', actions: [menuButton()] };
     showTitle(root, waiting);
     connect(new BroadcastTransport(room, 1), 1, waiting);
@@ -150,6 +151,7 @@ function startLocalTest() {
 }
 
 startLocalTest();
+wake();
 loadArena().catch((error) => {
   console.error(error);
   showTitle(root, { error: true, message: 'The game could not be loaded. Check your connection and reload the page.' });

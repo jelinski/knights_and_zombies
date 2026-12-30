@@ -4,11 +4,15 @@ import {
   DRAW, checksum, createMatch, isCompletePlan, resolveRound,
 } from './engine/engine.js';
 import { SessionError, decisionKey } from './net/session.js';
+import {
+  playMusic, playSound, setIntensity, stopMusic,
+} from './sound/player.js';
 import { h, show } from './ui/dom.js';
 import { createHud } from './ui/hud.js';
 import { createPlanner, narrate } from './ui/planner.js';
 import { chooseFighter } from './ui/select.js';
 import { openHelp } from './ui/help.js';
+import { soundButton } from './ui/sound-button.js';
 
 /** The arena brings a whole game framework along, so it is loaded separately and only once. */
 let arenaPromise = null;
@@ -32,6 +36,7 @@ async function playMatch(root, session, seat, number, { computer, onLeave }) {
   /** Waits for the player, but gives up when the connection is gone. */
   const orLeave = (promise) => Promise.race([promise, session.ended]);
 
+  playMusic('menu');
   const pickKey = decisionKey.fighter(number);
   const select = chooseFighter(root, { computer, onLeave });
   /** The computer is always ready first, which is not worth mentioning. */
@@ -52,12 +57,13 @@ async function playMatch(root, session, seat, number, { computer, onLeave }) {
   show(root, h(
     'section',
     { class: 'fight' },
-    h('div', { class: 'view' }, stage, hud.element, h('button', { type: 'button', class: 'help-button', 'aria-label': 'How to play', title: 'How to play', onclick: openHelp }, '?')),
+    h('div', { class: 'view' }, stage, hud.element, soundButton(), h('button', { type: 'button', class: 'help-button', 'aria-label': 'How to play', title: 'How to play', onclick: openHelp }, '?')),
     planner.element,
   ));
 
   let state = createMatch({ characters, seed });
   arena.show(state, seat);
+  playMusic(state.background);
 
   while (state.winner === null) {
     const key = decisionKey.round(number, state.round);
@@ -80,6 +86,7 @@ async function playMatch(root, session, seat, number, { computer, onLeave }) {
     const result = resolveRound(state, plans);
     state = result.state;
     const highlight = planner.watch(before, plans, seat);
+    setIntensity(true);
     await orLeave(arena.playRound(result.slots, before.fighters, {
       onSlot: (index) => highlight(index, narrate(result.slots[index], before, seat)),
       onFighter: hud.setFighter,
@@ -90,9 +97,12 @@ async function playMatch(root, session, seat, number, { computer, onLeave }) {
       const hurt = state.fighters.map((fighter, who) => ({ ...fighter, energy: result.slots.at(-1).fighters[who].energy }));
       await orLeave(arena.suddenDeath(result.suddenDeath, hurt, hud.setFighter));
     }
+    setIntensity(false);
   }
 
   arena.celebrate(state.winner);
+  stopMusic();
+  playSound(state.winner === DRAW ? 'draw' : state.winner === seat ? 'win' : 'lose');
   await orLeave(planner.result(...resultText(state, seat), onLeave));
 }
 

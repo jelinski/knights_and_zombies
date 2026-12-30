@@ -4,6 +4,7 @@ import {
 import {
   RULES, availableCommands, inspectPlan, isCompletePlan, maxEnergy, suddenDeathDamage, trimPlan,
 } from '../engine/engine.js';
+import { playSound } from '../sound/player.js';
 import { costLabel, h, icon } from './dom.js';
 import { fighterNames } from './hud.js';
 
@@ -131,19 +132,23 @@ export function createPlanner({ computer = false } = {}) {
         if (ok) {
           plan = next;
           hint.textContent = describe(command);
+          playSound('pick');
         } else {
+          playSound('refuse');
           hint.textContent = REFUSALS[reason];
         }
         render();
       }
 
       function remove(index) {
+        if (index < 0) return;
+        playSound('drop');
         plan = trimPlan(fighter, plan.filter((_, i) => i !== index));
         render();
       }
 
       hint.textContent = distance === 1 ? 'You stand right next to each other.' : `The ${rival} is ${distance} tiles away.`;
-      clear.addEventListener('click', () => { plan = []; render(); });
+      clear.addEventListener('click', () => { playSound('drop'); plan = []; render(); });
       render();
       element.className = 'planner planning';
       element.replaceChildren(
@@ -157,6 +162,7 @@ export function createPlanner({ computer = false } = {}) {
         const lock = () => {
           if (locked || !isCompletePlan(fighter, plan)) return;
           locked = true;
+          playSound('ready');
           stopKeys();
           render();
           element.classList.add('locked');
