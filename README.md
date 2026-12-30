@@ -1,5 +1,7 @@
 # Knights & Zombies
 
+[![Vibe coded with Claude Code](https://img.shields.io/badge/vibe_coded_with-Claude_Code-D97757?logo=claude&logoColor=white)](#vibe-coded-with-claude-code)
+
 A turn-based pixel art duel, played in the browser against a friend or against the computer. Both players secretly plan five moves, then watch the plans collide.
 
 **[Play it in your browser](https://jelinski.github.io/knights_and_zombies/)**
@@ -118,6 +120,15 @@ Latest result: win rate of the fighter on the left, 1000 matches per pairing, 5.
 | **Mage** | 53% | 54% | 51% | 39% | 51% | 49% |
 | **Thief** | 48% | 49% | 61% | 49% | 60% | 55% |
 | **Orc** | 54% | 45% | 49% | 40% | 51% | 47% |
+
+## Vibe coded with Claude Code
+
+This project was vibe coded with [Claude Code](https://claude.com/claude-code), Anthropic's coding agent. The human behind it did not write a single line of the code.
+
+- **Human:** the idea, the characters, the decisions and the playtesting.
+- **Claude Code:** the game code, the rules engine, the computer opponent, the graphics, the balancing, the tests and this README.
+
+The project was started from the [HTML5 Boilerplate](https://html5boilerplate.com/) template, and a few of its files are still in use.
 
 ## Roadmap
 

@@ -17,5 +17,6 @@ export function showTitle(root, { message, actions = [], error = false }) {
     h('div', { class: 'parade' }, CHARACTER_IDS.map((id, i) => fighterPortrait(id, { flip: i > 2 }))),
     message ? h('p', { class: error ? 'notice error' : 'notice', role: 'status' }, message) : null,
     h('div', { class: 'actions' }, ...actions, h('button', { type: 'button', onclick: openHelp }, 'How to play')),
+    h('p', { class: 'credits' }, 'Vibe coded with ', h('a', { href: 'https://claude.com/claude-code', target: '_blank', rel: 'noopener' }, 'Claude Code')),
   ));
 }

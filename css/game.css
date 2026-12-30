@@ -220,6 +220,10 @@ button[aria-disabled="true"] {
   order: 1;
 }
 
+.credits {
+  color: var(--muted);
+}
+
 /* --------------------------------------------------------------- select */
 
 .select {
